@@ -37,8 +37,42 @@ const submit = () => {
   pinnedBottom = true;
 };
 $('btn-send').onclick = submit;
+// docs/21：⚙ 收字級、字幕、念出來、回到簡報；常用問題按了就收起選單
+$('btn-gear').onclick = () => { const g = $('gear'); g.hidden = !g.hidden; $('btn-gear').setAttribute('aria-expanded', String(!g.hidden)); };
+$('skills').addEventListener('click', (e) => { if (e.target.closest('button')) $('faq').open = false; });
 $('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit(); } });
 $('thread').addEventListener('scroll', (e) => { const t = e.target; pinnedBottom = t.scrollTop + t.clientHeight >= t.scrollHeight - 8; });
+
+// AI 回答中的進度（docs/21）：秒數每 2 秒更新、三個點輪流亮，有工具呼叫就顯示最近一步，超過 60 秒提示可以停止
+const DOTS = ['·', '··', '···'];
+function progressText(s, now = Date.now()) {
+  if (s.status === 'idle') return s.lastSeconds !== null && s.lastSeconds !== undefined ? `待命 · 這次 ${s.lastSeconds} 秒` : STATUS.idle;
+  const started = s.progress?.started;
+  // 從這一輪開始算，每滿 2 秒跳一格（秒數與點數一起變）
+  const tick = started ? Math.max(0, Math.floor((now - started) / 2000)) : 0;
+  const sec = tick * 2;
+  const head = `${s.status === 'answering' ? '回答中' : '思考中'}${DOTS[tick % 3]} ${sec} 秒`;
+  if (sec >= 60) return `${head} · 比平常久，可以按停止`;
+  return s.progress?.step ? `${head} · ${s.progress.step}` : head;
+}
+function renderStatus() {
+  if (!st) return;
+  const a = st.assistant;
+  const text = a && a.status === 'exited' ? '已停止（按對話模式的「重新啟動」）' : a && a.status === 'starting' && st.status === 'idle' ? '啟動中…' : progressText(st);
+  $('status').textContent = text;
+  const busy = st.status !== 'idle' && st.progress?.started;
+  $('bubble-time').hidden = !busy;
+  if (busy) $('bubble-time').textContent = `${Math.floor(Math.max(0, Date.now() - st.progress.started) / 2000) * 2} 秒`;
+}
+// 下一次重畫排在這一輪「下一個滿 2 秒」的時間點（固定間隔的計時器會跟這一輪錯開，畫面最多晚一個間隔才變）
+let statusTimer = null;
+function scheduleStatus() {
+  clearTimeout(statusTimer);
+  const started = st && st.status !== 'idle' ? st.progress?.started : null;
+  const ms = started ? 2000 - (Math.max(0, Date.now() - started) % 2000) + 15 : 1000;
+  statusTimer = setTimeout(() => { renderStatus(); scheduleStatus(); }, ms);
+}
+scheduleStatus();
 
 function render(s) {
   st = s;
@@ -55,7 +89,8 @@ function render(s) {
   $('bubble-badge').textContent = String(waiting);
   const a = s.assistant;
   $('who').textContent = a ? a.display : 'AI 助理';
-  $('status').textContent = a && a.status === 'exited' ? '已停止（按對話模式的「重新啟動」）' : a && a.status === 'starting' && s.status === 'idle' ? '啟動中…' : STATUS[s.status] || s.status;
+  renderStatus();
+  scheduleStatus();
   $('chk-subtitle').checked = Boolean(s.answerOnSlide);
   $('chk-subtitle').parentElement.hidden = !a;
   $('chk-speak').checked = Boolean(s.speakAnswers);

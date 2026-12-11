@@ -21,7 +21,8 @@
 // 版面：左邊是投影片（WebContentsView，注入 page-agent），右邊是筆記抽屜與小助手（另一個 WebContentsView）。
 // 兩者的矩形由 core/layout.mjs 算出，與無視窗外殼判斷「不相交」用的是同一份算法。
 // 引擎在 main 行程裡執行，與無視窗外殼用同一套 engine 與 Node 版的 ports（I6：引擎不 import 外殼，外殼 import 引擎）。
-import { app, BrowserWindow, dialog, safeStorage, Menu, WebContentsView, globalShortcut, ipcMain, net, protocol, screen, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, dialog, safeStorage, Menu, WebContentsView, globalShortcut, ipcMain, nativeTheme, net, protocol, screen, shell, systemPreferences } from 'electron';
+import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -78,6 +79,7 @@ function parseArgs(argv) {
     else if (a === '--hidden') o.hidden = true;
     else if (a === '--smoke-plan') o.smokePlan = argv[++i];
     else if (a === '--screenshot') o.screenshot = path.resolve(CWD, argv[++i]);
+    else if (a === '--theme') o.theme = argv[++i]; // light｜dark｜system：截圖與測試時固定深淺色
     else if (a === '--deck-update') o.deckUpdate = path.resolve(CWD, argv[++i]); // 冒煙測試 reload 計畫：拿來覆蓋來源檔的新版
     else if (a === '--smoke-steps') o.smokeSteps = path.resolve(CWD, argv[++i]); // 冒煙測試 steps 計畫：步驟檔（JSON）
     else if (a === '--smoke-start') o.smokeStart = path.resolve(CWD, argv[++i]); // 冒煙測試：開始畫面的步驟檔（docs/14）
@@ -334,6 +336,7 @@ async function startMeeting() {
 const LAUNCHED_AT = new Date().toISOString(); // 這次啟動的時間：之前的問答算「上次的問答」
 async function main() {
   await app.whenReady();
+  if (['light', 'dark', 'system'].includes(args.theme)) nativeTheme.themeSource = args.theme;
   openDebugConsole(); // Debug 模式才開（開始畫面之前就開，開始畫面的問題也看得到）
   // 舊版資料搬進「一份簡報一個資料夾」（docs/18 P1）：複製搬入、原處保留；失敗就照舊用原處，不擋開啟
   try { for (const x of migrateWorkspaces(path.join(args.home, 'MeetingWithAI'))) console.log(`[搬移] ${x.from} → ${x.to}`); } catch (e) { console.error(`[搬移] 沒有完成，照舊使用原本的位置：${e.message}`); }
@@ -783,6 +786,21 @@ async function main() {
   let pushTimer = null;
   const schedulePush = () => { if (!pushTimer) pushTimer = setTimeout(() => { pushTimer = null; pushState(); }, 30); };
   engine.on((f) => { if (/^(ai|agent|rev|note)\./.test(f.type)) schedulePush(); });
+  // AI 回答中的進度（docs/21）：每一輪的開始時間與最近一步，助手畫面每 2 秒自己重算秒數
+  const TOOL_STEP = { meeting_snapshot: '正在看會議現況', events_read: '正在讀最近的紀錄', deck_outline: '正在看簡報大綱', deck_slide: '正在讀投影片', deck_search: '正在搜尋投影片', deck_goto: '正在請你同意翻頁', context_list: '正在看參考資料', context_read: '正在讀參考資料', context_search: '正在搜尋參考資料', notes_list: '正在看筆記', note_get: '正在讀筆記', anchor_resolve: '正在核對出處', note_create: '正在寫筆記', note_reply: '正在回覆筆記', rev_propose: '正在提出修改', minutes_append: '正在寫紀要', memory_note: '正在記住這件事', answer_submit: '正在整理回答' };
+  const turnProgress = new Map(); // 回應輪 → { started（毫秒）, step }
+  let lastTurnSeconds = null;
+  engine.on((f) => {
+    // 從按下送出（ai.asked）就開始算：啟動 AI 程序那一兩秒也算在內，畫面不會停在 0 秒；由事實觸發、沒有 ai.asked 的一輪從 ai.turn.started 算
+    if ((f.type === 'ai.asked' || f.type === 'ai.turn.started') && f.data.turn && !turnProgress.has(f.data.turn)) turnProgress.set(f.data.turn, { started: Date.now(), step: null });
+    else if (f.type === 'ai.tool.called' && turnProgress.has(f.data.turn)) {
+      const slide = f.data.tool === 'deck_slide' && /第\s*(\d+)\s*頁/.exec(String(f.data.result ?? ''));
+      turnProgress.get(f.data.turn).step = slide ? `正在讀第 ${slide[1]} 頁` : TOOL_STEP[f.data.tool] ?? `正在用 ${f.data.tool}`;
+    } else if (f.type === 'ai.turn.completed' && turnProgress.has(f.data.turn)) {
+      lastTurnSeconds = Math.round((Date.now() - turnProgress.get(f.data.turn).started) / 1000);
+      turnProgress.delete(f.data.turn);
+    }
+  });
   engine.onSignal((sig) => {
     if (sig.type === 'ai.turn.delta') {
       ui.stream[sig.turn] = (ui.stream[sig.turn] ?? '') + sig.text;
@@ -899,6 +917,7 @@ async function main() {
     return {
       expanded: avatar.expanded, scale: avatar.scale, mode: ui.mode,
       status: running ? (ui.stream[running.id] ? 'answering' : 'thinking') : 'idle', running: running?.id ?? null,
+      progress: running ? { started: turnProgress.get(running.id)?.started ?? null, step: turnProgress.get(running.id)?.step ?? null } : null, lastSeconds: lastTurnSeconds,
       page: { current: cur, count: st.deck.slide_count, title: titleOf(cur) }, selection: ui.selection?.text ?? null,
       consents: engine.pendingNavRequests().map((r) => ({ id: r.id, to: r.to, reason: r.reason, title: titleOf(r.to) })),
       proposals: Object.values(st.revisions).filter((r) => r.state === 'proposed' && r.origin === 'tool').map((r) => ({ id: r.id, summary: r.summary, ops: r.ops.map(opLine) })),
@@ -2182,6 +2201,7 @@ async function m5Step(s, { engine, deckView, panelView, ui, kit, probe, snap, pa
     await avatarJs(`(() => { document.querySelector('input[name="role"][value="${s.role || 'responder'}"]').checked = true; document.getElementById('input').value = ${JSON.stringify(s.avatar_ask)}; document.getElementById('btn-send').click(); })()`);
     await until(() => Object.keys(engine.state.turns).length > n0 || ui.message, 'AI 收到問題');
     const id = Object.keys(engine.state.turns).at(-1);
+    if (s.nowait) return { step: 'avatar_ask', turn: id, nowait: true }; // 不等回答完（截「回答中」的畫面）
     await until(() => engine.state.turns[id]?.status === 'completed' || ui.message, `回應輪 ${id} 結束`);
     await avatarSynced('AI 回答');
     const t = engine.state.turns[id];
@@ -2524,7 +2544,14 @@ async function runSmokeSteps({ engine, win, deckView, panelView, ui, relayout, p
       };
       const errors = [await shot(deckView, 'deck'), await shot(panelView, 'panel'), m5?.avatarWin ? await shot(m5.avatarWin, 'avatar') : null, ui.playbarShown ? await shot(m5.playbarView, 'playbar') : null, ui.overview ? await shot(m5.overviewView, 'overview') : null].filter(Boolean);
       // 整個視窗（疊在一起的樣子）：看浮動工具列與投影片的相對位置
-      if (s.window) { try { fs.writeFileSync(path.join(args.screenshot, `${s.screenshot}-window.png`), (await win.webContents?.capturePage?.() ?? await win.capturePage()).toPNG()); } catch (e) { errors.push(`window: ${e.message}`); } }
+      // 整個視窗：macOS 用系統的 screencapture 截這個視窗（WebContentsView 疊起來的樣子；capturePage 只截得到底層，常是空白）
+      if (s.window) {
+        const file = path.join(args.screenshot, `${s.screenshot}-window.png`);
+        try {
+          if (process.platform === 'darwin') { const wid = win.getMediaSourceId().split(':')[1]; await new Promise((res, rej) => execFile('screencapture', ['-x', '-o', '-l', wid, file], (e) => (e ? rej(e) : res()))); }
+          else fs.writeFileSync(file, (await win.capturePage()).toPNG());
+        } catch (e) { errors.push(`window: ${e.message}`); }
+      }
       result.steps.push({ step: 'screenshot', name: s.screenshot, ...(errors.length ? { errors } : {}) });
     } else if (s.copy_deck) {
       const t0 = performance.now();
@@ -2638,6 +2665,18 @@ async function runSmokeSteps({ engine, win, deckView, panelView, ui, relayout, p
       result.steps.push({ step: 'undo', ...(await snap()) });
     } else if (s.work_text) {
       result.steps.push({ step: 'work_text', text: s.work_text, present: await deckJs(`document.body.textContent.includes(${JSON.stringify(s.work_text)})`) });
+    } else if (s.eval) {
+      // 在側欄、助手窗各算一段 JS（e2e 量畫面：可見的輸入框數、計算後的顏色、狀態文字）
+      const out = { step: 'eval', name: s.eval.name };
+      if (s.eval.panel) out.panel = await panelJs(s.eval.panel);
+      if (s.eval.avatar) out.avatar = await m5.avatarWin.webContents.executeJavaScript(s.eval.avatar);
+      result.steps.push(out);
+    } else if (s.dump_panel) {
+      // 把側欄當下的 DOM 與大小存成檔（擷取不到畫面時，離屏重畫來看版面）
+      fs.mkdirSync(args.screenshot ?? path.dirname(args.smoke), { recursive: true });
+      const html = await panelJs("document.documentElement.outerHTML");
+      fs.writeFileSync(path.join(args.screenshot ?? path.dirname(args.smoke), `${s.dump_panel}-panel.json`), JSON.stringify({ html, bounds: panelView.getBounds(), dark: nativeTheme.shouldUseDarkColors }));
+      result.steps.push({ step: 'dump_panel', name: s.dump_panel });
     } else if (s.wait) {
       await wait(s.wait);
     } else if (s.tour || s.chat || s.rail || s.overview || s.overview_radial || s.gen_transcript || s.demo_auto || s.demo_run || s.mode || s.script || s.magnify || s.demo_pause || s.demo_probe || s.demo_key || s.hotkey || s.avatar_ask || s.nav_consent || s.avatar_proposal) {

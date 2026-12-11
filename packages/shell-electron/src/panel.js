@@ -45,7 +45,8 @@ $('btn-note').onclick = submitNote;
 // 筆記語音輸入：按一下開始錄音，再按一下停止 → 主程序轉文字 → 接在筆記框後面（不自動送出，讓人先看過再按「記下筆記」）
 const dictate = { rec: null, chunks: [], status: null };
 const dictateSay = (t, state) => { $('dictate-status').textContent = t; document.body.dataset.dictate = state; };
-window.mwai.sttStatus().then((st) => { dictate.status = st; if (!st.available) dictateSay(`語音輸入不能用：${st.reason}`, 'unavailable'); else document.body.dataset.dictate = 'idle'; });
+// 不能用時不在畫面上常駐一大段說明（docs/21）：按鈕標「不能用」，原因放在提示，按了才顯示完整說明
+window.mwai.sttStatus().then((st) => { dictate.status = st; if (!st.available) { document.body.dataset.dictate = 'unavailable'; $('btn-dictate').title = `語音輸入不能用：${st.reason}`; $('btn-dictate').classList.add('off'); } else document.body.dataset.dictate = 'idle'; });
 $('btn-dictate').onclick = () => startOrStopDictate().catch((e) => { dictate.rec = null; $('btn-dictate').textContent = '語音輸入'; dictateSay(`語音輸入出錯：${e.message}`, 'error'); });
 async function startOrStopDictate() {
   if (dictate.status && !dictate.status.available) { dictateSay(`語音輸入不能用：${dictate.status.reason}`, 'unavailable'); $('note-input').focus(); return; }
@@ -125,6 +126,22 @@ function renderNotes(s) {
   }
 }
 
+// docs/21：筆記分頁只列這一頁的筆記（全部筆記在「全部筆記」抽屜與總覽）
+function renderPageNotes(s) {
+  const list = $('page-notes');
+  list.textContent = '';
+  const mine = s.notes.filter((n) => n.slide === s.page.current);
+  $('ptab-note-count').textContent = mine.length ? String(mine.length) : '';
+  if (!mine.length) { list.append(el('li', { class: 'empty muted', text: `第 ${s.page.current} 頁還沒有筆記。` })); return; }
+  for (const n of mine.slice(-12)) {
+    const who = n.on_behalf_of_display ? `${n.on_behalf_of_display}（由 ${n.author_display} 記）` : n.author_display;
+    list.append(el('li', { 'data-page-note': n.id }, [
+      el('div', { class: 'meta', text: [who, n.anchor_text ? `「${n.anchor_text}」` : null].filter(Boolean).join(' · ') }),
+      el('div', { class: 'body', text: n.body }),
+    ]));
+  }
+}
+
 function render() {
   const s = state;
   if (!s) return;
@@ -152,6 +169,7 @@ function render() {
   $('message').textContent = s.message || '';
   $('meeting-dir').textContent = `會議目錄：${s.meetingDir}`;
   renderNotes(s);
+  renderPageNotes(s);
   // docs/14：示範導覽
   $('tour').hidden = !s.tour;
   if (s.tour) {
@@ -336,6 +354,29 @@ let scriptTab = 'transcript';
 let scriptScale = Number(localStorage.getItem('mwai.scriptScale')) || 1;
 document.documentElement.style.setProperty('--script-scale', String(scriptScale));
 for (const b of document.querySelectorAll('#modes button')) b.onclick = () => send('mode.set', b.dataset.mode);
+// docs/21：核心工具三個分頁。逐字稿＝逐字稿模式（側欄會變寬）；筆記與編輯都在編輯模式，只切畫面
+let ptab = localStorage.getItem('mwai.ptab') || 'notes';
+let curMode = 'edit';
+function renderTabs() {
+  const tab = curMode === 'script' || curMode === 'demo' ? 'script' : ptab === 'script' ? 'notes' : ptab;
+  for (const b of document.querySelectorAll('#ptabs [data-ptab]')) { b.classList.toggle('on', b.dataset.ptab === tab); b.setAttribute('aria-selected', String(b.dataset.ptab === tab)); }
+  $('pane-notes').hidden = tab !== 'notes';
+  $('pane-script').hidden = tab !== 'script';
+  $('pane-edit').hidden = tab !== 'edit';
+  $('legacy-ai').hidden = curMode !== 'chat';
+  for (const b of document.querySelectorAll('#dock [data-dock]')) b.classList.toggle('on', b.dataset.dock === `mode.${curMode}`);
+}
+for (const b of document.querySelectorAll('#ptabs [data-ptab]')) b.onclick = () => {
+  const t = b.dataset.ptab;
+  if (t === 'script') { send('mode.set', 'script'); return; }
+  ptab = t; localStorage.setItem('mwai.ptab', t);
+  if (curMode === 'script' || curMode === 'chat') send('mode.set', 'edit');
+  renderTabs();
+};
+for (const b of document.querySelectorAll('#dock [data-dock]')) b.onclick = () => send('mode.set', b.dataset.dock.slice(5));
+// 「⋯ 更多」選單：點了裡面的按鈕就收起來
+for (const b of document.querySelectorAll('#more .more-menu button')) b.addEventListener('click', () => { $('more').open = false; });
+renderTabs();
 for (const b of document.querySelectorAll('#script .tabs button[data-tab]')) {
   b.onclick = () => { scriptTab = b.dataset.tab; renderScript(lastScript); };
 }
@@ -363,6 +404,7 @@ function renderScript(sc) {
   lastScript = sc;
   if (!sc) return;
   for (const b of document.querySelectorAll('#modes button')) b.classList.toggle('on', b.dataset.mode === sc.mode);
+  curMode = sc.mode; renderTabs();
   $('script').hidden = !(sc.mode === 'script' || sc.mode === 'demo');
   $('demo').hidden = sc.mode !== 'demo';
   $('chat').hidden = sc.mode !== 'chat';
@@ -476,7 +518,15 @@ function renderSelChips(sel) {
     c.append(x, where, body);
   }
 }
-window.mwai.onFocus((id) => { const n = $(id); if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); } });
+// 要聚焦的元素在沒打開的分頁裡（例：選取選單的「改樣式」→ 編輯分頁的「標成紅色」）：先切到那個分頁
+window.mwai.onFocus((id) => {
+  const n = $(id);
+  if (!n) return;
+  const pane = n.closest('.pane');
+  if (pane && pane.hidden && pane.id !== 'pane-script') { ptab = pane.id.slice(5); localStorage.setItem('mwai.ptab', ptab); renderTabs(); }
+  n.scrollIntoView({ block: 'center' });
+  n.focus();
+});
 
 // ───────────── M6：對話模式 ─────────────
 let chat = null;

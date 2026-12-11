@@ -273,9 +273,9 @@ test('M5：筆記總覽（縮圖＋筆記）→ 點縮圖開環狀選單：樣�
     assert.equal(r.ok, true, r.error);
     const all = JSON.stringify(r.steps, null, 1);
     const by = (n) => r.steps.filter((x) => x.step === n);
-    // 側欄收合時：直立入口列每顆都有字與熱鍵；按「播放」進純播放，側欄收掉，投影片上提示怎麼回來
+    // 側欄收合時：直立入口列每顆都有字與熱鍵（docs/21 拿掉「對話」）；按「播放」進純播放，側欄收掉，投影片上提示怎麼回來
     const [rail] = by('rail');
-    assert.deepEqual(rail.rail.map((b) => b.text), ['首頁', '展開', '播放', '示範', '對話', '講解', '助手', '總覽', 'AI'], all);
+    assert.deepEqual(rail.rail.map((b) => b.text), ['首頁', '展開', '播放', '示範', '講解', '助手', '總覽', 'AI'], all);
     assert.ok(rail.rail.every((b) => /⌘⇧/.test(b.title)));
     assert.equal(rail.mode, 'play');
     assert.equal(rail.panel_width, 0);

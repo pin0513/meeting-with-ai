@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>狀態對照（淺色）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1f5fbf}a:hover{color:#164a96}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 820px; box-sizing: border-box; padding: 48px; background: #f7f6f3; color: #1f1f1f; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; align-items: start">
+
+  <!-- 一、提醒卡 -->
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 20px">提醒卡：一張、有事才出現</h2>
+    <div style="font-size: 13px; color: #555">改前（深色模式）：背景寫死淺色，字也是淺色，看起來像空白框。</div>
+    <div style="background: #1d1d1f; padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px">
+      <div style="background: #fff4e5; border: 1px solid #e8742a; border-radius: 8px; padding: 8px 10px; color: #f2ede6; font-size: 13px">SOT：用備份（原檔找不到）。筆記、問 AI、播放都照常。</div>
+      <div style="background: #eef5ff; border: 1px solid #3b7dd8; border-radius: 8px; height: 22px"></div>
+    </div>
+    <div style="font-size: 13px; color: #555">改後：多件事合成一張，收起時一行；展開才看到按鈕。淺色與深色各自配色，對比都在 4.5 以上。</div>
+    <div style="background: #fff3e6; border: 1px solid #e8742a; border-radius: 10px; color: #5a2d0c; font-size: 13px">
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px">
+        <span style="flex: 1 1 auto">⚠ 原檔找不到，改用備份 <span style="color: #8a5a36">· 還有 1 件</span></span>
+        <button onClick="{{toggle}}" style="padding: 4px 10px; border-radius: 6px; border: 1px solid #e8742a; background: #fff; color: #5a2d0c">{{btn}}</button>
+      </div>
+      <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+        <div style="border-top: 1px solid #f1c9a6; padding: 8px 10px; display: flex; flex-direction: column; gap: 10px">
+          <div>原檔找不到，筆記、問 AI、播放都照常。
+            <div style="display: flex; gap: 6px; margin-top: 6px"><button style="padding: 4px 10px; border-radius: 6px; border: 0; background: #1f5fbf; color: #fff">重新指定原檔…</button><button style="padding: 4px 10px; border-radius: 6px; border: 1px solid #d9b08c; background: #fff; color: #5a2d0c">把備份另存成原檔…</button></div>
+          </div>
+          <div>來源檔已更新，工作副本有 1 筆修改。
+            <div style="display: flex; gap: 6px; margin-top: 6px"><button style="padding: 4px 10px; border-radius: 6px; border: 1px solid #d9b08c; background: #fff; color: #5a2d0c">請助手比較</button><button style="padding: 4px 10px; border-radius: 6px; border: 0; background: #1f5fbf; color: #fff">預演並對版</button></div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- 二、回答中 -->
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 20px">助手回答中：每 2 秒動一次</h2>
+    <div style="font-size: 13px; color: #555">秒數每 2 秒更新、三個點輪流亮；有工具呼叫就換成最近一步；超過 60 秒提示可以停止。</div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px">
+      <div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #2bb3a3; flex: none"></div>
+      <div style="min-width: 0"><div style="font-weight: 600">簡報助手 <span style="font-weight: 400; color: #6b6b6b; font-size: 12px">（現在的樣子，會動）</span></div><div style="font-size: 12px; color: #a34d12">{{live}}</div></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+      <div style="display: flex; gap: 10px"><span style="width: 64px; color: #6b6b6b">送出時</span><span>思考中· 0 秒</span></div>
+      <div style="display: flex; gap: 10px"><span style="width: 64px; color: #6b6b6b">4 秒</span><span>思考中··· 4 秒 · 正在讀第 5 頁</span></div>
+      <div style="display: flex; gap: 10px"><span style="width: 64px; color: #6b6b6b">10 秒</span><span>回答中·· 10 秒 · 正在核對出處</span></div>
+      <div style="display: flex; gap: 10px"><span style="width: 64px; color: #6b6b6b">62 秒</span><span>回答中·· 62 秒 · 比平常久，可以按停止</span></div>
+      <div style="display: flex; gap: 10px"><span style="width: 64px; color: #6b6b6b">完成</span><span>待命 · 這次 14 秒</span></div>
+    </div>
+    <div style="font-size: 13px; color: #555">收起時頭像右上角顯示同一個狀態：轉動的圓圈＋秒數。</div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="position: relative; width: 48px; height: 48px; border-radius: 50%; background: #2bb3a3">
+        <span style="position: absolute; right: -10px; top: -8px; background: #a34d12; color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 6px">{{badge}}</span>
+      </div>
+      <span style="font-size: 13px; color: #6b6b6b">收起狀態的頭像</span>
+    </div>
+  </div>
+
+  <!-- 三、問答存筆記 -->
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 20px">問答存到該頁筆記：兩種都有</h2>
+    <div style="font-size: 13px; color: #555">⚙「問答自動存到筆記」預設開。存到「問的時候在的那一頁」，回答中翻頁也不會寫錯頁。</div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 12px; color: #6b6b6b">自動存開著（預設）</div>
+      <div>重點是「可驗證」：每條保證要標出由哪一層證明。</div>
+      <div style="display: flex; gap: 8px; align-items: center; font-size: 12px"><span style="color: #1d7a4f">✓ 已存到第 9 頁筆記</span><button style="padding: 2px 8px; border-radius: 6px; border: 1px solid #dedbd3; background: #fff; color: #444">移除</button></div>
+    </div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 12px; color: #6b6b6b">自動存關著、講解這頁、請 AI 修改</div>
+      <div>這頁在講四層證明的順序：程式碼、靜態檢查、文字規則、人工審查。</div>
+      <div style="font-size: 12px"><button style="padding: 2px 8px; border-radius: 6px; border: 1px solid #1f5fbf; background: #fff; color: #1f5fbf">存到這頁筆記</button></div>
+    </div>
+    <div style="font-size: 13px; color: #555">存下來的長這樣（工具面板 › 筆記，可以只看一般筆記）：</div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 8px; padding: 8px 10px; font-size: 13px">
+      <div style="font-size: 12px; color: #6b6b6b">問答 · 16:51 · 第 9 頁</div>
+      <div style="white-space: pre-line">問：這頁的重點是什麼？
+答：重點是「可驗證」……（完整回答在問答歷史）</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: true, sec: 0 }; }
+  componentDidMount() { this.timer = setInterval(() => this.setState({ sec: this.state.sec >= 70 ? 0 : this.state.sec + 2 }), 2000); }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const s = this.state;
+    const dots = ['·', '··', '···'][(s.sec / 2) % 3];
+    const step = ['正在讀第 5 頁', '正在搜尋投影片', '正在核對出處'][Math.floor(s.sec / 2) % 3];
+    return {
+      open: s.open, btn: s.open ? '收起 ▴' : '處理 ▾', toggle: () => this.setState({ open: !s.open }),
+      live: (s.sec < 8 ? '思考中' : '回答中') + dots + ' ' + s.sec + ' 秒 · ' + (s.sec >= 60 ? '比平常久，可以按停止' : step),
+      badge: s.sec + ' 秒',
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>助手的筆記：打重點、AI 整理、自動連結</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1f5fbf}a:hover{color:#164a96}
+button{font:inherit;cursor:pointer}
+textarea{font:inherit}
+</style>
+</helmet>
+<div style="width: 1440px; height: 640px; box-sizing: border-box; padding: 48px; background: #f7f6f3; color: #1f1f1f; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; align-items: start">
+
+  <!-- ① 打重點 -->
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 20px">① 選「筆記」，只打重點</h2>
+    <div style="font-size: 13px; color: #555">不用整理、不用打完整句子。送出後 AI 只做兩件事：整理格式、找連結。</div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px">
+        <label><input type="radio" name="r1"> 提問</label>
+        <label><input type="radio" name="r1" checked> <b>筆記（打重點，AI 整理）</b></label>
+        <label><input type="radio" name="r1"> 請 AI 修改投影片</label>
+      </div>
+      <textarea rows="4" aria-label="筆記重點" style="background: #fbfaf8; border: 1px solid #dedbd3; border-radius: 8px; padding: 8px; resize: none; color: #1f1f1f">停5秒 讓大家看四層順序
+有人會問 測試綠就夠了嗎?</textarea>
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #6b6b6b">
+        <span>記在第 9 頁</span>
+        <button style="padding: 6px 16px; border-radius: 8px; border: 0; background: #1f5fbf; color: #fff; font-weight: 600">整理成筆記</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② AI 整理 -->
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 20px">② AI 整理好，直接存到這一頁</h2>
+    <div style="font-size: 13px; color: #555">作者還是你，標「AI 整理」；原文一併保留。重點裡有問題，就連到已經有的回答；沒有就附上 AI 找到的答案與出處。</div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; color: #6b6b6b">筆記 · 主持人 · AI 整理 · 第 9 頁</div>
+      <div style="font-weight: 600">講者提醒與預期問題</div>
+      <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+        <div>• 講到四層時停 5 秒，讓聽眾看清楚順序。</div>
+        <div>• 預期問題：「測試綠就夠了嗎？」→ 不夠。測試綠只證明行為沒變，結構有沒有改要另外查。</div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px">
+        <a href="#" style="padding: 2px 8px; border-radius: 999px; background: #eef3fb; text-decoration: none">問答：這頁的重點是什麼？</a>
+        <a href="#" style="padding: 2px 8px; border-radius: 999px; background: #eef3fb; text-decoration: none">答案出處：第 12 頁第 4 行</a>
+        <a href="#" style="padding: 2px 8px; border-radius: 999px; background: #eef3fb; text-decoration: none">第 9 頁第 2 行</a>
+      </div>
+      <sc-if value="{{showRaw}}" hint-placeholder-val="{{ false }}">
+        <div style="font-size: 12px; color: #555; background: #f4f2ee; border-radius: 6px; padding: 6px 8px; white-space: pre-line">你的原文：
+停5秒 讓大家看四層順序
+有人會問 測試綠就夠了嗎?</div>
+      </sc-if>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; border-top: 1px solid #eeebe5; padding-top: 8px">
+        <span style="color: #1d7a4f">✓ 已存到第 9 頁筆記</span>
+        <button onClick="{{toggleRaw}}" style="padding: 2px 8px; border-radius: 6px; border: 1px solid #dedbd3; background: #fff; color: #444">{{rawBtn}}</button>
+        <button style="padding: 2px 8px; border-radius: 6px; border: 1px solid #dedbd3; background: #fff; color: #444">編輯</button>
+        <button style="padding: 2px 8px; border-radius: 6px; border: 1px solid #dedbd3; background: #fff; color: #444">移除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 工具面板與規則 -->
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 20px">③ 工具面板的筆記分頁</h2>
+    <div style="font-size: 13px; color: #555">連結點了就翻到那一頁、或打開那則問答。</div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 8px; padding: 8px 10px; font-size: 13px; display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 12px; color: #6b6b6b">筆記 · AI 整理 · 剛才</div>
+      <div>講者提醒與預期問題：停 5 秒；預期問「測試綠就夠了嗎？」</div>
+      <div style="font-size: 12px; color: #1f5fbf">3 個連結：問答 1 · 出處 2</div>
+    </div>
+    <div style="background: #fff; border: 1px solid #dedbd3; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+      <b>規則</b>
+      <div>• AI 只用工具面板的「記筆記」功能存，不另開寫入的路。</div>
+      <div>• 每個出處連結，引擎都會核對那一頁那一行真的有；對不到就不放。</div>
+      <div>• 只連到這份簡報與這份工作副本裡的東西，不連外部網站。</div>
+      <div>• AI 整理失敗或逾時：照你的原文存，標「沒整理」。</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":640}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { raw: false }; }
+  renderVals() {
+    return { showRaw: this.state.raw, rawBtn: this.state.raw ? '收起原文' : '看原文', toggleRaw: () => this.setState({ raw: !this.state.raw }) };
+  }
+}
+</script>
+</body>
+</html>

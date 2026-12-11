@@ -39,6 +39,8 @@ function startMcp(server) {
 const say = (sessionId, text) => out({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } } } });
 
 async function prompt({ sessionId, prompt }) {
+  // 環境變數 FAKE_ACP_DELAY_MS：回答前先等一下（截「回答中」的畫面用）
+  if (process.env.FAKE_ACP_DELAY_MS) await new Promise((r) => setTimeout(r, Number(process.env.FAKE_ACP_DELAY_MS)));
   const s = sessions.get(sessionId);
   const texts = prompt.map((b) => (b.type === 'text' ? b.text : b.type === 'resource' ? b.resource.text : '')).join('\n');
   log({ sessionId, kinds: prompt.map((b) => b.type), has_knowledge: /開場知識|# 開場知識/.test(texts) || prompt.some((b) => b.type === 'resource'), text: prompt.at(-1).text, has_rules: /以下是你的工作規則/.test(texts) });

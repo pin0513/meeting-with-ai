@@ -1,9 +1,11 @@
 :root {
   --bg: #f7f6f3; --fg: #1f1f1f; --muted: #6b6b6b; --line: #dedbd3; --human: #e8742a; --card: #ffffff; --primary: #1f5fbf;
+  --alert-bg: #fff3e6; --alert-fg: #5a2d0c; --danger-bg: #fdecea; --danger-fg: #5c1a12; --info-bg: #eef5ff; --info-fg: #12345e;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #1d1d1f; --fg: #ececec; --muted: #a0a0a0; --line: #3a3a3c; --card: #2a2a2d; --primary: #5b9bff; }
+  :root { --bg: #1d1d1f; --fg: #ececec; --muted: #a0a0a0; --line: #3a3a3c; --card: #2a2a2d; --primary: #5b9bff;
+    --alert-bg: #3a2716; --alert-fg: #f6dcc6; --danger-bg: #3d1a17; --danger-fg: #f7d4cf; --info-bg: #172a45; --info-fg: #d3e3fb; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
@@ -127,13 +129,58 @@ button.ai-off, button.ai-off:hover { opacity: .38; cursor: not-allowed; }
 
 /* 來源檔偏離的常駐提醒（E17） */
 .drift[hidden] { display: none; }
-#drift-banner { background: #fff4e5; border: 1px solid #e8742a; border-radius: 8px; padding: 8px 10px; margin: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#drift-banner { background: var(--alert-bg); color: var(--alert-fg); border: 1px solid #e8742a; border-radius: 8px; padding: 8px 10px; margin: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #drift-banner > div { flex-basis: 100%; font-size: 13px; }
-#drift-banner[data-state="both"] { background: #fdecea; border-color: #c0392b; }
+#drift-banner[data-state="both"] { background: var(--danger-bg); color: var(--danger-fg); border-color: #c0392b; }
 #rail-drift { background: #e8742a; color: #fff; }
-#sot-banner, #repoint-card { background: #fff4e5; border: 1px solid #e8742a; border-radius: 8px; padding: 8px 10px; margin: 8px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#sot-banner, #repoint-card { background: var(--alert-bg); color: var(--alert-fg); border: 1px solid #e8742a; border-radius: 8px; padding: 8px 10px; margin: 8px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #sot-banner > div, #repoint-card > div { flex-basis: 100%; }
-#repoint-card { background: #eef5ff; border-color: #3b7dd8; }
+#repoint-card { background: var(--info-bg); color: var(--info-fg); border-color: #3b7dd8; }
 #repoint-options { display: flex; flex-direction: column; gap: 6px; }
 #repoint-options button { text-align: left; }
 #repoint-options small { display: block; opacity: .75; font-size: 12px; }
+
+/* docs/21 介面簡化：四層（狀態、頁面、筆記／逐字稿／編輯、底列） */
+#assistant:not(.collapsed) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+#assistant-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#assistant-body > header { padding: 12px 36px 6px 14px; }
+#assistant-body > .search { padding: 0 14px 8px; border-bottom: 1px solid var(--line); }
+#search-input { width: 100%; }
+#status-stack { padding: 0 6px; }
+#status-stack:not(:has(> :not([hidden]))) { display: none; }
+#tour { margin: 8px 14px; }
+#ptabs { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 1px solid var(--line); }
+#ptabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); padding: 6px 14px; margin-bottom: -1px; }
+#ptabs button.on { border-color: var(--line); background: var(--bg); color: var(--fg); font-weight: 600; }
+.pane { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+.pane[hidden] { display: none; }
+#pane-script .card { margin-top: 0; }
+#page-notes { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+#page-notes li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+#page-notes li.empty { background: transparent; border-style: dashed; }
+#page-notes .meta { font-size: 12px; color: var(--muted); }
+#page-notes .body { white-space: pre-wrap; word-break: break-word; }
+.pane-foot { margin-top: 10px; }
+#legacy-ai { padding: 0 14px; overflow: auto; }
+#legacy-ai[hidden], #legacy-ai #ai { display: none; }
+#assistant-body > #message { padding: 0 14px; min-height: 0; }
+#assistant-body > #message:empty { display: none; }
+#dock { display: flex; align-items: center; gap: 6px; padding: 8px 14px; margin: 0; border-top: 1px solid var(--line); background: var(--bg); position: relative; word-break: normal; }
+#dock .grow { flex: 1; }
+#dock button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+#dock .assist { border-color: #2bb3a3; color: #1d8a7d; }
+@media (prefers-color-scheme: dark) { #dock .assist { color: #7fd8cc; } }
+#more { position: relative; }
+#more > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; background: var(--card); }
+#more > summary::-webkit-details-marker { display: none; }
+.more-menu { position: absolute; right: 0; bottom: calc(100% + 6px); width: 240px; display: grid; gap: 6px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 10; }
+.more-menu button { text-align: left; }
+.more-menu #meeting-dir { word-break: break-all; }
+#rail [data-rail="mode.chat"] { display: none; }
+#modes[hidden] { display: none; }
+#search-input { box-sizing: border-box; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; font-size: 14px; }
+#btn-dictate.off { color: var(--muted); border-style: dashed; }
+#dictate-status:empty { display: none; }
+.note-acts { display: flex; gap: 6px; align-items: stretch; margin-top: 6px; }
+.note-acts .primary { flex: 1; width: auto; margin-top: 0; }
+.row2[hidden], .tools[hidden], .row[hidden] { display: none; }

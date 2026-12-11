@@ -32,6 +32,8 @@
       <button data-rail="reload.preview" id="rail-drift" class="drift" title="來源檔已更新：看對版預演" hidden>對版</button>
     </nav>
     <div id="assistant-body">
+      <!-- docs/21 介面簡化：① 狀態（有事才出現）② 頁面 ③ 筆記／逐字稿／編輯 ④ 底列 -->
+      <div id="status-stack">
       <!-- 來源檔偏離的常駐提醒（E17）：對版確認之前一直在，不管切到哪個分頁 -->
       <!-- SOT 用備份的常駐標記（docs/18）：原檔找不到，改用工作目錄 sot/ 的備份 -->
       <div id="sot-banner" class="drift" hidden>
@@ -49,6 +51,8 @@
         <button id="btn-drift-ai" title="請 AI 助手比較來源檔與工作副本，給對版建議">請 AI 助手對版</button>
         <button id="btn-drift-reload" class="primary" title="看預演報告，確認後換成新版">重新載入並對版</button>
       </div>
+      </div>
+
       <header>
         <div id="title"></div>
         <div class="nav">
@@ -57,7 +61,6 @@
           <button id="btn-next" title="下一頁">→</button>
         </div>
       </header>
-
       <!-- docs/14 E13：快速搜尋。比對投影片上看得到的字，結果用縮圖列出，點了翻過去 -->
       <div id="search" class="search">
         <input id="search-input" type="search" placeholder="搜尋投影片上的字（⌘F）" autocomplete="off">
@@ -65,14 +68,41 @@
         <ol id="search-results"></ol>
       </div>
 
-      <!-- M5：模式。編輯（標記、筆記、AI）／純播放（只有投影片）／逐字稿與備忘錄／示範解說（字幕跟著逐字稿走） -->
-      <div id="modes" class="modes" role="tablist">
-        <button data-mode="edit" title="⌘⇧1">編輯 <kbd>⌘⇧1</kbd></button>
-        <button data-mode="play" title="⌘⇧2">純播放 <kbd>⌘⇧2</kbd></button>
-        <button data-mode="script" title="⌘⇧3">逐字稿 <kbd>⌘⇧3</kbd></button>
-        <button data-mode="demo" title="⌘⇧4">示範解說 <kbd>⌘⇧4</kbd></button>
-        <button data-mode="chat" title="⌘⇧5：投影片在左、跟助手的對話在右">對話 <kbd>⌘⇧5</kbd></button>
+
+      <!-- 舊的模式列：留著給熱鍵與測試，畫面上由分頁與底列取代 -->
+      <div id="modes" class="modes" role="tablist" hidden>
+        <button data-mode="edit" title="⌘⇧1">編輯</button>
+        <button data-mode="play" title="⌘⇧2">純播放</button>
+        <button data-mode="script" title="⌘⇧3">逐字稿</button>
+        <button data-mode="demo" title="⌘⇧4">示範解說</button>
+        <button data-mode="chat" title="⌘⇧5">對話</button>
       </div>
+      <div id="tour" class="card" hidden>
+        <b>示範導覽</b> <span id="tour-count" class="muted"></span>
+        <ol id="tour-steps"></ol>
+        <p id="tour-demo" class="muted"></p>
+      </div>
+
+      <nav id="ptabs" role="tablist" aria-label="核心工具">
+        <button role="tab" data-ptab="notes">筆記 <span id="ptab-note-count" class="muted"></span></button>
+        <button role="tab" data-ptab="script">逐字稿</button>
+        <button role="tab" data-ptab="edit">編輯</button>
+      </nav>
+
+      <div id="pane-notes" class="pane">
+        <ol id="page-notes"></ol>
+        <div class="row">
+          <label for="speaker">現在是誰在說</label>
+          <select id="speaker"></select>
+        </div>
+        <div class="sel-chip" hidden></div>
+        <textarea id="note-input" rows="4" placeholder="寫筆記。有選取元素時記在那個元素上，否則記在目前這一頁。⌘＋Enter 送出"></textarea>
+        <div class="note-acts"><button id="btn-dictate" title="按一下開始錄音，再按一下停止並轉成文字（本機 whisper，不上傳）">語音輸入</button><button id="btn-note" class="primary">記下筆記</button></div>
+        <div id="dictate-status" class="muted small"></div>
+        <div class="row2 pane-foot"><button id="btn-drawer">全部筆記</button><button id="btn-overview" title="⌘⇧O：縮圖＋筆記的總覽">筆記總覽 <kbd>⌘⇧O</kbd></button></div>
+      </div>
+
+      <div id="pane-script" class="pane" hidden>
       <div id="script" class="card script" hidden>
         <div class="tabs">
           <button data-tab="transcript" class="on">逐字稿</button>
@@ -89,44 +119,6 @@
         <div id="script-transcript"></div>
         <div id="script-memo" hidden></div>
       </div>
-      <!-- M6：對話模式。與助手窗同一串對話；工具列是助手 session 的管理（docs/13） -->
-      <!-- docs/14：示範專案的導覽，做到就打勾 -->
-      <div id="tour" class="card" hidden>
-        <b>示範導覽</b> <span id="tour-count" class="muted"></span>
-        <ol id="tour-steps"></ol>
-        <p id="tour-demo" class="muted"></p>
-      </div>
-      <div id="chat" class="card chat" hidden>
-        <div class="row2 chat-head"><b id="chat-who">助手</b><span id="chat-status" class="muted"></span></div>
-        <div id="ai-demo-note" class="demo-note" hidden>示範用的 AI 助手：回答是固定規則，不連網、不會有花費。要用真的 AI，按「首頁」回開始畫面，按「設定 AI 助手」。</div>
-        <div class="chat-tools">
-          <button id="btn-chat-explain" class="primary" title="⌘⇧E">▶ 講解這頁</button>
-          <span id="chat-skills"></span>
-          <label title="回答顯示在投影片下方的留白"><input type="checkbox" id="chk-chat-subtitle"> 回答顯示在投影片下方</label>
-          <label title="按「▶ 講解這頁」時把講解念出來；一般問答不出聲"><input type="checkbox" id="chk-chat-speak"> 講解時念出來</label>
-        </div>
-        <ol id="chat-consents" class="chat-waits"></ol>
-        <ol id="chat-proposals" class="chat-waits"></ol>
-        <ol id="chat-thread"></ol>
-        <div class="chat-tools"><label><input type="radio" name="chat-role" value="responder" checked> 提問</label><label><input type="radio" name="chat-role" value="editor"> 請 AI 修改投影片</label></div>
-        <div class="sel-chip" hidden></div>
-        <textarea id="chat-input" rows="3" placeholder="問助手，或接著追問。⌘＋Enter 送出"></textarea>
-        <div class="row2"><button id="btn-chat-stop" disabled>停止</button><span class="grow"></span><button id="btn-chat-send" class="primary">送出</button></div>
-        <details id="chat-session">
-          <summary>助手 session：歷史、重新啟動、目錄、匯出</summary>
-          <div class="chat-tools">
-            <button id="btn-chat-new" title="不接上次的對話，開新的">新對話</button>
-            <button id="btn-chat-restart" title="結束背景的 agent 行程，下一次提問重新啟動（接回上次的對話）">重新啟動</button>
-            <label>起始目錄 <select id="sel-init-dir"><option value="deck_dir">簡報所在目錄（預設）</option><option value="deck_file">只有簡報檔</option><option value="parent">上一層目錄</option></select></label>
-          </div>
-          <div class="chat-tools">
-            <button id="btn-open-deck" title="在 Finder 打開簡報所在的目錄">開啟簡報目錄</button>
-            <button id="btn-open-ws" title="在 Finder 打開這份簡報在 app 底下的工作目錄（問答歷史、開場知識、費用、匯出）">開啟工作目錄</button>
-            <button id="btn-export" title="匯出問答、筆記、工作紀錄、費用、修改後的簡報">匯出</button>
-          </div>
-          <dl id="chat-info"></dl>
-        </details>
-      </div>
       <div id="demo" class="card" hidden>
         <h3>示範解說 <span id="demo-pos" class="muted"></span></h3>
         <div class="row2">
@@ -138,52 +130,20 @@
         <div class="muted">字幕在投影片下方；→ ← 換段，講完一頁自動翻頁。</div>
       </div>
 
-      <div class="row">
-        <label for="speaker">現在是誰在說</label>
-        <select id="speaker"></select>
       </div>
 
-      <div class="tools">
-        <button id="btn-select">選取元素</button>
-        <button id="btn-pins">隱藏圖釘</button>
-        <button id="btn-drawer">筆記抽屜</button>
-        <button id="btn-overview" title="⌘⇧O：縮圖＋筆記的總覽">筆記總覽 <kbd>⌘⇧O</kbd></button>
-        <button id="btn-assistant" title="⌘⇧H：對這一頁叫出簡報助手（思維導圖、逐字稿、樣式與技術資訊）">簡報助手 <kbd>⌘⇧H</kbd></button>
-        <button id="btn-open-deck2" title="在 Finder 打開簡報所在的目錄">簡報目錄</button>
-        <button id="btn-open-ws2" title="在 Finder 打開這份簡報在 app 底下的工作目錄">工作目錄</button>
-        <button id="btn-fullscreen">全螢幕</button>
-        <button id="btn-magnify" title="⌘⇧M；⌘＝ ⌘－ 調倍率">放大鏡</button>
-        <button id="btn-avatar" title="⌘⇧I">AI 頭像</button>
-      </div>
-
-      <div id="selection" class="muted">還沒有選取元素。按「選取元素」後點投影片上的文字。</div>
-
-      <!-- M4：AI。修改者的提案只列在這裡，預覽之後按「接受」才套用 -->
-      <div id="ai" class="card" hidden>
-        <h3>AI <span id="ai-agent" class="muted"></span></h3>
-        <div id="ai-quick" class="tools"></div>
-        <div class="sel-chip" hidden></div>
-        <textarea id="ai-input" rows="3" placeholder="問 AI。有選取元素時問那個元素，否則問目前這一頁。⌘＋Enter 送出"></textarea>
-        <div class="row2">
-          <button id="btn-ai-ask" class="primary">送出</button>
-          <button id="btn-ai-stop" disabled>停止</button>
+      <div id="pane-edit" class="pane" hidden>
+        <div class="tools">
+          <button id="btn-select">選取元素</button>
+          <button id="btn-pins">隱藏圖釘</button>
         </div>
-        <div id="ai-proposals" hidden>
-          <h3>AI 的修改提案（還沒套用）</h3>
-          <ol id="ai-proposal-rows"></ol>
+        <div id="selection" class="muted">還沒有選取元素。按「選取元素」後點投影片上的文字。</div>
+        <div class="tools">
+          <button id="btn-style-red" title="把選取的元素標成紅色（一筆修訂）">標成紅色</button>
+          <button id="btn-style-big" title="把選取的元素字級改成 48px（一筆修訂）">字級 48px</button>
+          <button id="btn-undo">還原上一筆修訂</button>
+          <button id="btn-timeline">時間軸</button>
         </div>
-        <ol id="ai-turns"></ol>
-        <div id="ai-socket" class="muted" hidden></div>
-      </div>
-
-      <!-- M3：樣式與還原 -->
-      <div class="tools">
-        <button id="btn-style-red" title="把選取的元素標成紅色（一筆修訂）">標成紅色</button>
-        <button id="btn-style-big" title="把選取的元素字級改成 48px（一筆修訂）">字級 48px</button>
-        <button id="btn-undo">還原上一筆修訂</button>
-        <button id="btn-timeline">時間軸</button>
-      </div>
-
       <!-- M3：來源更新的提示與對版預演報告 -->
       <div id="reload-notice" class="card warn" hidden>
         <div>來源檔已更新。正在投影的畫面沒有變；要載入新版，先看預演報告。</div>
@@ -224,13 +184,81 @@
         <ol id="timeline-rows"></ol>
       </div>
 
-      <div class="sel-chip" hidden></div>
-      <textarea id="note-input" rows="5" placeholder="寫筆記。有選取元素時記在那個元素上，否則記在目前這一頁。⌘＋Enter 送出"></textarea>
-      <div class="note-acts"><button id="btn-dictate" title="按一下開始錄音，再按一下停止並轉成文字（本機 whisper，不上傳）">語音輸入</button><button id="btn-note" class="primary">記下筆記</button></div>
-      <div id="dictate-status" class="muted small"></div>
+      </div>
+
+      <!-- 對話模式與側欄 AI 區塊：docs/21 拿掉，AI 只在助手；元素留著給熱鍵與測試 -->
+      <div id="legacy-ai">
+      <div id="chat" class="card chat" hidden>
+        <div class="row2 chat-head"><b id="chat-who">助手</b><span id="chat-status" class="muted"></span></div>
+        <div id="ai-demo-note" class="demo-note" hidden>示範用的 AI 助手：回答是固定規則，不連網、不會有花費。要用真的 AI，按「首頁」回開始畫面，按「設定 AI 助手」。</div>
+        <div class="chat-tools">
+          <button id="btn-chat-explain" class="primary" title="⌘⇧E">▶ 講解這頁</button>
+          <span id="chat-skills"></span>
+          <label title="回答顯示在投影片下方的留白"><input type="checkbox" id="chk-chat-subtitle"> 回答顯示在投影片下方</label>
+          <label title="按「▶ 講解這頁」時把講解念出來；一般問答不出聲"><input type="checkbox" id="chk-chat-speak"> 講解時念出來</label>
+        </div>
+        <ol id="chat-consents" class="chat-waits"></ol>
+        <ol id="chat-proposals" class="chat-waits"></ol>
+        <ol id="chat-thread"></ol>
+        <div class="chat-tools"><label><input type="radio" name="chat-role" value="responder" checked> 提問</label><label><input type="radio" name="chat-role" value="editor"> 請 AI 修改投影片</label></div>
+        <div class="sel-chip" hidden></div>
+        <textarea id="chat-input" rows="3" placeholder="問助手，或接著追問。⌘＋Enter 送出"></textarea>
+        <div class="row2"><button id="btn-chat-stop" disabled>停止</button><span class="grow"></span><button id="btn-chat-send" class="primary">送出</button></div>
+        <details id="chat-session">
+          <summary>助手 session：歷史、重新啟動、目錄、匯出</summary>
+          <div class="chat-tools">
+            <button id="btn-chat-new" title="不接上次的對話，開新的">新對話</button>
+            <button id="btn-chat-restart" title="結束背景的 agent 行程，下一次提問重新啟動（接回上次的對話）">重新啟動</button>
+            <label>起始目錄 <select id="sel-init-dir"><option value="deck_dir">簡報所在目錄（預設）</option><option value="deck_file">只有簡報檔</option><option value="parent">上一層目錄</option></select></label>
+          </div>
+          <div class="chat-tools">
+            <button id="btn-open-deck" title="在 Finder 打開簡報所在的目錄">開啟簡報目錄</button>
+            <button id="btn-open-ws" title="在 Finder 打開這份簡報在 app 底下的工作目錄（問答歷史、開場知識、費用、匯出）">開啟工作目錄</button>
+            <button id="btn-export" title="匯出問答、筆記、工作紀錄、費用、修改後的簡報">匯出</button>
+          </div>
+          <dl id="chat-info"></dl>
+        </details>
+      </div>
+      <!-- M4：AI。修改者的提案只列在這裡，預覽之後按「接受」才套用 -->
+      <div id="ai" class="card" hidden>
+        <h3>AI <span id="ai-agent" class="muted"></span></h3>
+        <div id="ai-quick" class="tools"></div>
+        <div class="sel-chip" hidden></div>
+        <textarea id="ai-input" rows="3" placeholder="問 AI。有選取元素時問那個元素，否則問目前這一頁。⌘＋Enter 送出"></textarea>
+        <div class="row2">
+          <button id="btn-ai-ask" class="primary">送出</button>
+          <button id="btn-ai-stop" disabled>停止</button>
+        </div>
+        <div id="ai-proposals" hidden>
+          <h3>AI 的修改提案（還沒套用）</h3>
+          <ol id="ai-proposal-rows"></ol>
+        </div>
+        <ol id="ai-turns"></ol>
+        <div id="ai-socket" class="muted" hidden></div>
+      </div>
+
+      </div>
 
       <div id="message" class="muted"></div>
-      <footer class="muted" id="meeting-dir"></footer>
+
+      <!-- ④ 底列 -->
+      <footer id="dock">
+        <button data-dock="mode.play" title="純播放（⌘⇧2）">播放</button>
+        <button data-dock="mode.demo" title="示範解說：字幕跟著逐字稿走（⌘⇧4）">示範</button>
+        <span class="grow"></span>
+        <button id="btn-avatar" class="assist" title="助手：問 AI、請 AI 修改、講解這頁（⌘⇧I）">助手</button>
+        <details id="more">
+          <summary title="更多：簡報助手、目錄、全螢幕、放大鏡">⋯</summary>
+          <div class="more-menu">
+            <button id="btn-assistant" title="⌘⇧H：對這一頁叫出簡報助手（思維導圖、逐字稿、樣式與技術資訊）">簡報助手 <kbd>⌘⇧H</kbd></button>
+            <button id="btn-fullscreen">全螢幕</button>
+            <button id="btn-magnify" title="⌘⇧M；⌘＝ ⌘－ 調倍率">放大鏡 <kbd>⌘⇧M</kbd></button>
+            <button id="btn-open-deck2" title="在 Finder 打開簡報所在的目錄">簡報目錄</button>
+            <button id="btn-open-ws2" title="在 Finder 打開這份簡報在 app 底下的工作目錄">工作目錄</button>
+            <div class="muted" id="meeting-dir"></div>
+          </div>
+        </details>
+      </footer>
     </div>
   </section>
 </div>

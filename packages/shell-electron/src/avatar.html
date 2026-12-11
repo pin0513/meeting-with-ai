@@ -9,28 +9,34 @@
 </head>
 <body>
 <!-- 收起時只剩頭像；點一下展開成對話框。整個視窗浮在最上層，可拖到投影片旁邊或另一個螢幕 -->
-<button id="bubble" title="展開 AI 對話（⌘⇧I）"><span class="face"><i></i><i></i></span><b id="bubble-badge" hidden></b></button>
+<button id="bubble" title="展開 AI 對話（⌘⇧I）"><span class="face"><i></i><i></i></span><b id="bubble-badge" hidden></b><b id="bubble-time" hidden></b></button>
 <div id="card" hidden>
+  <!-- docs/21：助手三區。標題列（名稱、進度、⚙、收起）→ 動作列（講解這頁、常用問題）→ 對話 → 輸入 -->
   <header id="drag">
     <span class="face small"><i></i><i></i></span>
     <div class="who"><b id="who">AI 助理</b><span id="status" class="muted">待命</span></div>
     <span class="grow"></span>
-    <button id="btn-smaller" title="字小一點（⌘⌥－）">A−</button>
-    <button id="btn-bigger" title="字大一點（⌘⌥＝）">A＋</button>
-    <button id="btn-to-deck" title="回到簡報：助手縮回頭像，焦點回投影片（⌘⇧J）">回到簡報</button>
-    <button id="btn-collapse" title="收起（⌘⇧I）">—</button>
+    <button id="btn-gear" title="設定：字級、字幕、念出來、回到簡報" aria-label="助手設定" aria-expanded="false">⚙</button>
+    <button id="btn-collapse" title="收起（⌘⇧I）" aria-label="收起助手">—</button>
   </header>
-  <div id="drift-banner" class="drift" hidden><span id="drift-text"></span> <button id="btn-drift-ai">請我對版</button></div>
-  <!-- M6：助手的主要動作。講解這頁＝有逐字稿就示範解說這一頁（講完停）；Q&A＝游標進輸入框；字幕＝回答顯示在投影片下方的留白 -->
-  <nav id="actions">
-    <button id="btn-explain" class="primary" title="講解這頁（⌘⇧E）">▶ 講解這頁</button>
-    <button id="btn-qa" title="開始提問">Q&amp;A</button>
-    <button id="btn-chat" title="對話模式：投影片在左、對話在右（⌘⇧5）">到對話模式</button>
+  <div id="gear" hidden>
     <label title="回答顯示在投影片下方的留白，不遮住內容"><input type="checkbox" id="chk-subtitle"> 回答顯示在投影片下方</label>
     <label title="按「▶ 講解這頁」時把講解念出來；一般問答不出聲"><input type="checkbox" id="chk-speak"> 講解時念出來</label>
+    <span class="gear-row">字級 <button id="btn-smaller" title="字小一點（⌘⌥－）">A−</button><button id="btn-bigger" title="字大一點（⌘⌥＝）">A＋</button></span>
+    <span class="gear-row"><button id="btn-to-deck" title="回到簡報：助手縮回頭像，焦點回投影片（⌘⇧J）">回到簡報 <kbd>⌘⇧J</kbd></button></span>
+  </div>
+  <div id="drift-banner" class="drift" hidden><span id="drift-text"></span> <button id="btn-drift-ai">請我對版</button></div>
+  <nav id="actions">
+    <button id="btn-explain" class="primary" title="講解這頁（⌘⇧E）">▶ 講解這頁</button>
+    <details id="faq">
+      <summary>常用問題 ▾</summary>
+      <div id="skills"></div>
+    </details>
+    <button id="btn-qa" title="開始提問" hidden>Q&amp;A</button>
+    <button id="btn-chat" title="對話模式（docs/21 已拿掉）" hidden>到對話模式</button>
+    <span class="grow"></span>
+    <span id="context" class="muted"></span>
   </nav>
-  <div id="skills"></div>
-  <div id="context" class="muted"></div>
   <ol id="consents"></ol>
   <ol id="proposals"></ol>
   <ol id="thread"></ol>

@@ -1,5 +1,5 @@
-:root { --bg: #fbfaf7; --fg: #1d1f23; --muted: #6b6f76; --line: #e0ddd5; --card: #fff; --primary: #1f5fbf; --ai: #0b6e69; --warn: #b26a00; --scale: 1; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg: #1e1f22; --fg: #ececec; --muted: #a3a6ad; --line: #3a3b3f; --card: #2a2b2f; --primary: #5b9bff; --ai: #4fc3b8; } }
+:root { --bg: #fbfaf7; --fg: #1d1f23; --muted: #6b6f76; --line: #e0ddd5; --card: #fff; --primary: #1f5fbf; --ai: #0b6e69; --warn: #b26a00; --alert-bg: #fff3e6; --alert-fg: #5a2d0c; --scale: 1; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1e1f22; --fg: #ececec; --muted: #a3a6ad; --line: #3a3b3f; --card: #2a2b2f; --primary: #5b9bff; --ai: #4fc3b8; --alert-bg: #3a2716; --alert-fg: #f6dcc6; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; color: var(--fg); font: calc(16px * var(--scale))/1.6 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; overflow: hidden; }
 button { font: inherit; font-size: 0.9em; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
@@ -21,6 +21,8 @@ body.answering .face { animation: bob .6s infinite alternate; }
 #bubble-badge { position: absolute; top: 4px; right: 4px; min-width: 22px; height: 22px; border-radius: 11px; background: #d9480f; color: #fff; font-size: 13px; line-height: 22px; -webkit-app-region: no-drag; }
 #card { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 #card[hidden], #bubble[hidden] { display: none; }
+#bubble-time { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); padding: 0 6px; height: 18px; border-radius: 9px; background: #8f4a0a; color: #fff; font-size: 11px; line-height: 18px; white-space: nowrap; -webkit-app-region: no-drag; }
+#bubble-time[hidden] { display: none; }
 header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
 header button { -webkit-app-region: no-drag; padding: 2px 8px; }
 .who { display: grid; line-height: 1.25; }
@@ -55,5 +57,22 @@ footer .row { display: flex; gap: 6px; }
 button.stop { background: #c0392b !important; color: #fff !important; }
 
 /* 來源檔偏離的常駐提醒（E17） */
-#drift-banner { background: #fff4e5; border: 1px solid #e8742a; border-radius: 6px; padding: 6px 8px; margin: 6px 10px; font-size: 13px; }
+#drift-banner { background: var(--alert-bg); color: var(--alert-fg); border: 1px solid #e8742a; border-radius: 6px; padding: 6px 8px; margin: 6px 10px; font-size: 13px; }
 #drift-banner[hidden] { display: none; }
+
+/* docs/21：助手三區 */
+#gear { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 0.85em; background: color-mix(in srgb, var(--card) 60%, var(--bg)); }
+#gear[hidden] { display: none; }
+#gear label { display: flex; align-items: center; gap: 4px; }
+#gear .gear-row { display: flex; align-items: center; gap: 6px; }
+#gear kbd { font: 11px ui-monospace, Menlo, monospace; color: var(--muted); }
+#actions { padding: 8px 12px; }
+#actions .grow { flex: 1; }
+#context { padding: 0; border: 0; font-size: 0.8em; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#faq { position: relative; }
+#faq > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; background: var(--card); font-size: 0.9em; }
+#faq > summary::-webkit-details-marker { display: none; }
+#faq #skills { position: absolute; left: 0; top: calc(100% + 4px); z-index: 5; display: grid; gap: 4px; padding: 6px; min-width: 200px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+#faq #skills:empty::before { content: '這個助手沒有設定常用問題'; color: var(--muted); font-size: 0.85em; padding: 4px; }
+#faq #skills button { text-align: left; }
+#gear label[hidden] { display: none; }
