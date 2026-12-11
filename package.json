@@ -1,6 +1,6 @@
 {
   "name": "meeting-with-ai",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "會議中播放 HTML 與 PDF 投影片，人與 AI 一起標記、提問、筆記、即時修改；所有更動可追蹤、可還原",
@@ -27,7 +27,8 @@
     "app": "electron packages/shell-electron/main.mjs",
     "app:debug": "electron packages/shell-electron/main.mjs --debug-console",
     "app:smoke": "node --test packages/shell-electron/test/smoke.test.mjs packages/shell-electron/test/smoke-m3.test.mjs packages/shell-electron/test/smoke-m3b.test.mjs packages/shell-electron/test/smoke-m4.test.mjs packages/shell-electron/test/smoke-m5.test.mjs packages/shell-electron/test/smoke-m6.test.mjs packages/shell-electron/test/smoke-start.test.mjs packages/shell-electron/test/smoke-dictate.test.mjs",
-    "dist:win": "node tools/build-win.mjs"
+    "dist:win": "node tools/build-dist.mjs win",
+    "dist:mac": "node tools/build-dist.mjs mac"
   },
   "devDependencies": {
     "@mermaid-js/mermaid-cli": "^11.17.1",
