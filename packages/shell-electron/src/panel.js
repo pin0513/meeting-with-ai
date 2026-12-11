@@ -127,17 +127,29 @@ function renderNotes(s) {
 }
 
 // docs/21：筆記分頁只列這一頁的筆記（全部筆記在「全部筆記」抽屜與總覽）
+// docs/21：筆記裡的出處〔第 N 頁：「原文」〕變成可以點的按鈕（main 寫入前已核對過那一頁真的有這段字）
+function noteBodyParts(body) {
+  const parts = [];
+  let last = 0;
+  for (const m of body.matchAll(/〔第\s*(\d+)\s*頁[:：]\s*「([^」]+)」〕/g)) {
+    parts.push(body.slice(last, m.index));
+    parts.push(el('button', { class: 'ref', title: m[2], 'data-ref-page': m[1], text: `第 ${m[1]} 頁「${m[2].slice(0, 16)}${m[2].length > 16 ? '…' : ''}」`, onclick: () => send('deck.navigate', { to: Number(m[1]) }) }));
+    last = m.index + m[0].length;
+  }
+  parts.push(body.slice(last));
+  return parts;
+}
 function renderPageNotes(s) {
   const list = $('page-notes');
   list.textContent = '';
-  const mine = s.notes.filter((n) => n.slide === s.page.current);
+  const mine = s.notes.filter((n) => n.slide === s.page.current && n.status !== 'dropped'); // 移除的問答筆記不顯示
   $('ptab-note-count').textContent = mine.length ? String(mine.length) : '';
   if (!mine.length) { list.append(el('li', { class: 'empty muted', text: `第 ${s.page.current} 頁還沒有筆記。` })); return; }
   for (const n of mine.slice(-12)) {
     const who = n.on_behalf_of_display ? `${n.on_behalf_of_display}（由 ${n.author_display} 記）` : n.author_display;
     list.append(el('li', { 'data-page-note': n.id }, [
-      el('div', { class: 'meta', text: [who, n.anchor_text ? `「${n.anchor_text}」` : null].filter(Boolean).join(' · ') }),
-      el('div', { class: 'body', text: n.body }),
+      el('div', { class: 'meta', text: [n.kind === 'question' ? '問答' : null, who, n.anchor_text ? `「${n.anchor_text}」` : null].filter(Boolean).join(' · ') }),
+      el('div', { class: 'body' }, noteBodyParts(n.body)),
     ]));
   }
 }

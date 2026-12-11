@@ -22,6 +22,7 @@
   <div id="gear" hidden>
     <label title="回答顯示在投影片下方的留白，不遮住內容"><input type="checkbox" id="chk-subtitle"> 回答顯示在投影片下方</label>
     <label title="按「▶ 講解這頁」時把講解念出來；一般問答不出聲"><input type="checkbox" id="chk-speak"> 講解時念出來</label>
+    <label title="每則提問的問與答存到提問當下那一頁的筆記；關掉後按回答旁的「存到這頁筆記」才存"><input type="checkbox" id="chk-qa-autosave"> 問答自動存到筆記</label>
     <span class="gear-row">字級 <button id="btn-smaller" title="字小一點（⌘⌥－）">A−</button><button id="btn-bigger" title="字大一點（⌘⌥＝）">A＋</button></span>
     <span class="gear-row"><button id="btn-to-deck" title="回到簡報：助手縮回頭像，焦點回投影片（⌘⇧J）">回到簡報 <kbd>⌘⇧J</kbd></button></span>
   </div>
@@ -44,6 +45,7 @@
   <footer>
     <div class="target">
       <label><input type="radio" name="role" value="responder" checked> 提問</label>
+      <label title="打重點，AI 整理成這一頁的筆記並加出處"><input type="radio" name="role" value="note"> 筆記</label>
       <label><input type="radio" name="role" value="editor"> 請 AI 修改投影片</label>
     </div>
     <textarea id="input" rows="3" placeholder="問 AI，或接著追問。⌘＋Enter 送出"></textarea>

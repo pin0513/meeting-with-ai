@@ -5,6 +5,7 @@
 //   [perm-read:<絕對路徑>]  要讀指定路徑的權限；[cwd] 回報行程的工作目錄
 //   [tool:<名稱>]   經 MCP 呼叫引擎的工具，回答裡寫出結果的前 200 字
 //   [slow]          等到 app 送 session/cancel 才結束（stopReason cancelled）
+//   [reply:文字]    回答就是這段文字（不加「收到：」）
 //   [crash]         行程直接結束（exit 3）
 // 參數：--load 宣告支援 session/load；--load-fails 宣告支援但載入一律失敗；--no-embed 不支援內嵌資源；--fail-init initialize 就回錯誤。
 // 環境變數 FAKE_ACP_LOG：每則收到的 session/prompt 記一行（測試用來檢查開場知識只送一次）。
@@ -55,7 +56,8 @@ async function prompt({ sessionId, prompt }) {
       ? { title: '假的示範簡報', bullets: ['由假的 ACP agent 產生'], say: '大家好，這是測試用的示範簡報。' }
       : { title: `第 ${i + 1} 頁：重點 ${i}`, bullets: [`要點 ${i}-1`, `要點 ${i}-2`], say: `這一頁講重點 ${i}。` }));
     say(sessionId, q.includes('[gen-bad]') ? '這不是 JSON' : `\`\`\`json\n${JSON.stringify({ title: '假的示範簡報', pages })}\n\`\`\``);
-  } else say(sessionId, `收到：${q.split('\n').at(-1).slice(0, 60)}。`);
+  } else if (/\[reply:[^\]]+\]/.test(q)) say(sessionId, [...q.matchAll(/\[reply:([^\]]+)\]/g)].at(-1)[1]); // 照指定的文字回答（docs/21 筆記模式的出處核對）
+  else say(sessionId, `收到：${q.split('\n').at(-1).slice(0, 60)}。`);
   for (const m of new Map([...q.matchAll(/\[perm:([a-z-]+)\]/g)].map((x) => [x[1], x])).values()) { // 時間軸摘要裡也有同一句提問：去重
     const kind = m[1] === 'read-outside' ? 'read' : m[1];
     const loc = m[1] === 'read-outside' ? '/etc/hosts' : path.join(process.cwd(), 'index.html');
@@ -68,7 +70,9 @@ async function prompt({ sessionId, prompt }) {
     say(sessionId, ` 讀 ${path.basename(m[1])}=${r.outcome.outcome === 'selected' ? r.outcome.optionId : r.outcome.outcome}。`);
   }
   // [remember:文字]：先用 meeting_snapshot 取 head_seq，再呼叫 memory_note（docs/19）
-  for (const m of new Map([...q.matchAll(/\[remember:([^\]]+)\]/g)].map((x) => [x[1], x])).values()) {
+  // 時間軸摘要（#seq 開頭的行）裡引用的舊提問與筆記不算新的指令
+  const own = q.split('\n').filter((l) => !/^#\d+ /.test(l)).join('\n');
+  for (const m of new Map([...own.matchAll(/\[remember:([^\]]+)\]/g)].map((x) => [x[1], x])).values()) {
     await s.mcp.ready;
     const snap = await s.mcp.call('tools/call', { name: 'meeting_snapshot', arguments: {} });
     const head = JSON.parse(snap.result.content[0].text).head_seq;

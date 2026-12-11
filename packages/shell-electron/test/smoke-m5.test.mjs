@@ -140,7 +140,7 @@ test('M5：逐字稿、示範解說、純播放、放大鏡、AI 頭像（翻頁
     assert.match(ask1.consents[0], /風險寫在第 3 頁/);
     assert.equal(ask1.engine_current, 2, 'AI 的請求不可以直接翻頁');
     assert.ok(ask1.thread.some((x) => x.startsWith('me|') && x.includes('最大的風險在哪裡')));
-    assert.ok(ask1.thread.some((x) => x.startsWith('ai|') && x.includes('測試環境不穩定') && /\n第 3 頁$/.test(x) && x.split('\n第 3 頁').length === 2), `回答下面要有一個可點的出處「第 3 頁」（同一頁兩處出處合成一個）：${JSON.stringify(ask1.thread)}`);
+    assert.ok(ask1.thread.some((x) => x.startsWith('ai|') && x.includes('測試環境不穩定') && /\n第 3 頁\n(已存到|存到)第 2 頁筆記/.test(x) && x.split('\n第 3 頁').length === 2), `回答下面要有一個可點的出處「第 3 頁」（同一頁兩處出處合成一個），再下面是存到提問當下第 2 頁筆記的狀態（docs/21）：${JSON.stringify(ask1.thread)}`);
     // 同意 → 翻到第 3 頁，記錄上翻頁的是主持人
     const [ok, no] = by('nav_consent');
     assert.equal(ok.request.status, 'approved');

@@ -160,6 +160,7 @@ button.ai-off, button.ai-off:hover { opacity: .38; cursor: not-allowed; }
 #page-notes li.empty { background: transparent; border-style: dashed; }
 #page-notes .meta { font-size: 12px; color: var(--muted); }
 #page-notes .body { white-space: pre-wrap; word-break: break-word; }
+#page-notes .body button.ref { font-size: 11px; padding: 0 6px; margin: 0 2px; border-radius: 999px; vertical-align: baseline; }
 .pane-foot { margin-top: 10px; }
 #legacy-ai { padding: 0 14px; overflow: auto; }
 #legacy-ai[hidden], #legacy-ai #ai { display: none; }

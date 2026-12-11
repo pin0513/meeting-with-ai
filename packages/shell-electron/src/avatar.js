@@ -27,12 +27,22 @@ $('btn-qa').onclick = () => { send('assistant.qa'); $('input').focus(); };
 $('btn-chat').onclick = () => send('mode.set', 'chat');
 $('chk-subtitle').onchange = () => send('assistant.answer_on_slide');
 $('chk-speak').onchange = () => send('assistant.speak_answers');
+$('chk-qa-autosave').onchange = () => send('assistant.qa_autosave');
 $('btn-stop').onclick = () => { if (st?.running) send('ai.cancel', { turn: st.running }); };
 const role = () => document.querySelector('input[name="role"]:checked').value;
+// docs/21：輸入框三種：提問、筆記（打重點，AI 整理成這頁的筆記）、請 AI 修改
+const ROLE_UI = {
+  responder: { ph: '問 AI，或接著追問。⌘＋Enter 送出', btn: '送出' },
+  note: { ph: '打重點就好，AI 會整理成這一頁的筆記並加出處。⌘＋Enter 送出', btn: '整理成筆記' },
+  editor: { ph: '說要怎麼改這一頁，AI 會提出修改等你套用。⌘＋Enter 送出', btn: '送出' },
+};
+const syncRole = () => { const u = ROLE_UI[role()] ?? ROLE_UI.responder; $('input').placeholder = u.ph; $('btn-send').textContent = u.btn; };
+document.querySelectorAll('input[name="role"]').forEach((r) => r.addEventListener('change', syncRole));
 const submit = () => {
   const text = $('input').value.trim();
   if (!text) return;
-  send('avatar.ask', { text, target_role: role() });
+  if (role() === 'note') send('assistant.note', { text });
+  else send('avatar.ask', { text, target_role: role() });
   $('input').value = '';
   pinnedBottom = true;
 };
@@ -94,6 +104,8 @@ function render(s) {
   $('chk-subtitle').checked = Boolean(s.answerOnSlide);
   $('chk-subtitle').parentElement.hidden = !a;
   $('chk-speak').checked = Boolean(s.speakAnswers);
+  $('chk-qa-autosave').checked = s.qaAutoSave !== false;
+  $('chk-qa-autosave').parentElement.hidden = !a;
   $('btn-explain').textContent = s.explainBusy ? '■ 中止' : '▶ 講解這頁';
   $('btn-explain').classList.toggle('stop', Boolean(s.explainBusy));
   $('chk-speak').parentElement.hidden = !a || !s.canSpeak;
@@ -141,12 +153,25 @@ function render(s) {
   }
   if (!s.turns.length && !(s.history ?? []).length) th.append(el('li', { class: 'ai', text: '我在這裡。可以問我這一頁的內容、請我找資料、或請我修改投影片。標記元素後再問，我會針對那個元素回答。' }));
   for (const t of s.turns) {
-    if (t.prompt) th.append(el('li', { class: 'me', 'data-turn-q': t.id, text: t.prompt }));
+    if (t.prompt) th.append(el('li', { class: t.note_mode ? 'me note' : 'me', 'data-turn-q': t.id }, [t.note_mode ? el('span', { class: 'tag', text: '筆記重點' }) : '', t.prompt]));
     const refs = t.refs.length ? [el('div', { class: 'refs' }, t.refs.map((r) => el('button', { title: r.quote || '', text: `第 ${r.slide} 頁`, onclick: () => send('deck.navigate', { to: r.slide }) })))] : [];
     const body = t.text || (t.status === 'completed' ? (t.stop === 'cancelled' ? '（已停止）' : '（沒有文字回覆）') : '…');
-    th.append(el('li', { class: 'ai', 'data-turn': t.id }, [el('span', { class: 'tag', text: t.role === 'editor' ? '修改者' : t.role === 'scribe' ? '記錄者' : '回答者' }), t.text ? window.mdView.render(t.text) : body, ...refs]));
+    const tag = t.note_mode ? '筆記' : t.role === 'editor' ? '修改者' : t.role === 'scribe' ? '記錄者' : '回答者';
+    th.append(el('li', { class: 'ai', 'data-turn': t.id }, [el('span', { class: 'tag', text: tag }), t.text ? (t.note_mode ? el('div', { class: 'note-body', text: t.text }) : window.mdView.render(t.text)) : body, ...refs, ...saveRow(t)]));
   }
   if (pinnedBottom) th.scrollTop = th.scrollHeight;
+}
+// docs/21：回答旁的筆記狀態：已存到第 N 頁筆記 · 移除／存到這頁筆記；筆記模式標 AI 整理或沒整理
+function saveRow(t) {
+  const v = t.save;
+  if (!v) return [];
+  if (v.kind === 'note') {
+    if (!v.note) return [];
+    const how = v.tidy ? `AI 整理${v.dropped ? `，拿掉 ${v.dropped} 個對不到的出處` : ''}` : '沒整理，照原文存';
+    return [el('div', { class: 'saved', 'data-save': 'note' }, [el('span', { text: `已存到第 ${v.page} 頁筆記（${how}）` })])];
+  }
+  if (v.note) return [el('div', { class: 'saved', 'data-save': 'qa' }, [el('span', { text: `已存到第 ${v.page} 頁筆記` }), ' · ', el('button', { class: 'link', 'data-act': 'unsave', text: '移除', onclick: () => send('qa.unsave', { turn: t.id }) })])];
+  return [el('div', { class: 'saved', 'data-save': 'none' }, [el('button', { class: 'link', 'data-act': 'save', text: v.page ? `存到第 ${v.page} 頁筆記` : '存到這頁筆記', onclick: () => send('qa.save', { turn: t.id }) })])];
 }
 window.mwai.onAvatar((s) => { render(s); document.body.dataset.avatarSeq = String(s.seq ?? 0); });
 // 焦點：叫出助手時焦點指令可能比「展開」的狀態先到（卡片還藏著，隱藏的輸入框拿不到焦點），先記著，畫完再給

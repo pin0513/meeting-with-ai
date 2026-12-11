@@ -49,6 +49,8 @@ export function triggerMatches(trigger, fact) {
   return true;
 }
 
+// 一個事實一行：內文的換行與空行壓成空白（問答筆記「問：…\n\n答：…」原樣放進來，會把摘要切成好幾段，讀的人分不出哪段是摘要）
+const oneLine = (x) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
 // 時間軸摘要：依角色的 digest 規則，把事實轉成一行一筆的文字。決定性的轉換，不靠模型（docs/07「記憶層」）。
 export function digestLines(facts, patterns) {
   const out = [];
@@ -60,9 +62,9 @@ export function digestLines(facts, patterns) {
     switch (f.type) {
       case 'deck.navigated': what = `翻到第 ${d.to} 頁`; break;
       case 'mark.created': what = `標記了「${d.anchor?.target?.text?.exact ?? ''}」`; break;
-      case 'note.created': what = `寫了${d.kind === 'minutes' ? '會議記錄' : d.kind === 'memory' ? '要記住的事' : d.kind === 'reply' ? '回覆' : '筆記'}：${String(d.body).slice(0, 120)}`; break;
-      case 'note.edited': what = `改了筆記 ${f.subject?.note}：${String(d.body).slice(0, 120)}`; break;
-      case 'ai.asked': what = `問 ${d.target_role}：${String(d.prompt).slice(0, 120)}`; break;
+      case 'note.created': what = `寫了${d.kind === 'minutes' ? '會議記錄' : d.kind === 'memory' ? '要記住的事' : d.kind === 'reply' ? '回覆' : d.kind === 'question' ? '問答筆記' : '筆記'}：${oneLine(d.body)}`; break;
+      case 'note.edited': what = `改了筆記 ${f.subject?.note}：${oneLine(d.body)}`; break;
+      case 'ai.asked': what = `問 ${d.target_role}：${oneLine(d.prompt)}`; break;
       default: what = f.type;
     }
     out.push(`#${f.seq} ${who}：${what}`);

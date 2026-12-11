@@ -76,3 +76,8 @@ button.stop { background: #c0392b !important; color: #fff !important; }
 #faq #skills:empty::before { content: '這個助手沒有設定常用問題'; color: var(--muted); font-size: 0.85em; padding: 4px; }
 #faq #skills button { text-align: left; }
 #gear label[hidden] { display: none; }
+/* docs/21：筆記模式與「存到這頁筆記」 */
+#thread li.me .tag { font-size: 0.75em; display: block; margin-bottom: 2px; opacity: 0.85; }
+#thread li.ai .note-body { white-space: pre-wrap; }
+#thread li.ai .saved { margin-top: 6px; font-size: 0.8em; color: var(--muted); }
+#thread li.ai .saved button.link { background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; font-size: inherit; }
