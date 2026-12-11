@@ -1,6 +1,6 @@
 {
   "name": "meeting-with-ai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "會議中播放 HTML 與 PDF 投影片，人與 AI 一起標記、提問、筆記、即時修改；所有更動可追蹤、可還原",
