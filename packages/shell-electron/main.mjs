@@ -41,8 +41,10 @@ import { classifyRepoint, pageTexts, repointQuestion } from './src/repoint-kit.m
 import { recordMapping, workCopiesFor, agentsOf, openWorkspace, locateWorkspace, findLostWorkspace, migrateWorkspaces, wasMigrated, inWs, initDirFor, buildKnowledge, buildSystemPrompt, readMemory, addMemory, removeMemory, MEMORY_LIMIT, appManual, appendHistory, readHistory, historyText, readSessionState, writeSessionState, appendCost, readCosts, exportWorkspace } from './src/workspace.mjs';
 import { runStartScreen } from './src/start-window.mjs';
 import { createDebugLog, hookConsole, consoleLevel } from './src/debug-log.mjs';
-import { setTokenProvider, spawnBuiltinAware } from './src/builtin-agents.mjs';
-import { loadToken } from './src/ai-setup.mjs';
+import { spawnBuiltinAware } from './src/builtin-agents.mjs';
+import { withClaudeExecutable } from './src/ai-setup.mjs';
+// SDK 的 query 一律帶上使用者裝的 Claude Code 的位置（app 不附帶 Claude 執行檔，docs/20）
+const loadSdkWithClaude = async () => withClaudeExecutable(await loadClaudeSdk());
 import { createTranscriber } from './src/stt.mjs';
 import { measureScript, whitespaceRatio, consistency, controllability, fontSummary, shortenSource, METHODS } from './src/page-analysis.mjs';
 import { applyOps, intersects, isUserNote, layoutPanels, parseTranscript, transcriptFor, paragraphDurations, spotlightTargets } from '../core/src/index.mjs';
@@ -220,6 +222,7 @@ async function startMeeting() {
     ids: createIds(crypto.randomInt(1, 2 ** 31)),
     adapters: createAdapterFactory({
       cassettePath: args.cassette ?? null,
+      loadSdk: loadSdkWithClaude,
       // M6：mcp-bridge 用 Electron 的執行檔跑成 Node（ELECTRON_RUN_AS_NODE），不依賴系統另外裝的 node
       acp: { sessionOptions: (def, spec) => { if (!acpCtx.options) throw new Error('助手還沒準備好'); return acpCtx.options(def, spec); }, tools: { nodeEnv: { ELECTRON_RUN_AS_NODE: '1' } }, spawnAgent: spawnBuiltinAware },
     }),
@@ -323,7 +326,6 @@ const LAUNCHED_AT = new Date().toISOString(); // 這次啟動的時間：之前�
 async function main() {
   await app.whenReady();
   openDebugConsole(); // Debug 模式才開（開始畫面之前就開，開始畫面的問題也看得到）
-  setTokenProvider(() => loadToken(args.home, safeStorage)); // 設定精靈存的 setup-token：啟動 Claude 時帶進去（docs/17）
   // 舊版資料搬進「一份簡報一個資料夾」（docs/18 P1）：複製搬入、原處保留；失敗就照舊用原處，不擋開啟
   try { for (const x of migrateWorkspaces(path.join(args.home, 'MeetingWithAI'))) console.log(`[搬移] ${x.from} → ${x.to}`); } catch (e) { console.error(`[搬移] 沒有完成，照舊使用原本的位置：${e.message}`); }
   let m;
@@ -352,7 +354,7 @@ async function main() {
   const slideInputs = () => engine.slides().map((x) => ({ index: x.index, key: x.key, title: x.title ?? null, lines: engine.slideTextLines(x) }));
   if (args.makeTranscript) {
     // 只產生逐字稿：不開視窗。--transcript-ai 才呼叫模型（花費上限 --transcript-budget，預設 1.5 USD）
-    const r = await generateTranscript({ slides: slideInputs(), title, loadSdk: args.transcriptAi ? loadClaudeSdk : null, budgetUsd: args.transcriptBudget || GEN_DEFAULTS.budgetUsd, onProgress: (p) => console.log(`MeetingWithAI：逐字稿 ${p.done}/${p.total} 批，累計 ${p.cost_usd} USD`) });
+    const r = await generateTranscript({ slides: slideInputs(), title, loadSdk: args.transcriptAi ? loadSdkWithClaude : null, budgetUsd: args.transcriptBudget || GEN_DEFAULTS.budgetUsd, onProgress: (p) => console.log(`MeetingWithAI：逐字稿 ${p.done}/${p.total} 批，累計 ${p.cost_usd} USD`) });
     fs.writeFileSync(args.makeTranscript, r.markdown);
     console.log(`MeetingWithAI：逐字稿寫到 ${args.makeTranscript}（${r.source === 'ai' ? 'AI 產生' : '投影片文字草稿'}，${engine.slides().length} 頁，草稿補的頁 ${r.filled.length}，花費 ${r.cost_usd} USD${r.error ? `，問題：${r.error}` : ''}）`);
     try { engine.stop(); } catch { /* 已停止 */ }
@@ -1018,7 +1020,7 @@ async function main() {
     ui.gen = { running: true, ai: useAi, done: 0, total: 0, cost_usd: 0, source: null, error: null };
     schedulePush();
     const r = await generateTranscript({
-      slides: slideInputs(), title, loadSdk: useAi ? loadClaudeSdk : null, budgetUsd: args.transcriptBudget || GEN_DEFAULTS.budgetUsd,
+      slides: slideInputs(), title, loadSdk: useAi ? loadSdkWithClaude : null, budgetUsd: args.transcriptBudget || GEN_DEFAULTS.budgetUsd,
       onProgress: (p) => { Object.assign(ui.gen, p); schedulePush(); },
     });
     const out = path.join(engine.meetingDir, 'transcript.generated.md');

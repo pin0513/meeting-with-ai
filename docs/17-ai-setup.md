@@ -1,5 +1,7 @@
 # 17. AI 助手設定精靈：沒有環境的使用者，引導到設定好 setup-token
 
+ⓘ [通知] 2026-12-11 改版，以本段為準：app 不附帶 Claude 執行檔、不收也不存任何 Claude 憑證（理由見 docs/20 最後一節：第三方不能儲存或居中處理 claude.ai 的憑證；散布執行檔要另外談授權）。精靈改成三步：檢查（找到使用者裝的 Claude Code、網路）→ 開終端機執行 `claude auth login`（Anthropic 自己的登入流程）→ 試問，通過才啟用。下文的 setup-token、token 加密保存、到期提醒（A1、A4）已經拿掉；「不用安裝 Claude Code」不再成立。做法見 packages/shell-electron/README.md 的「設定 AI 助手」。
+
 ⓘ [通知] 狀態：v1 已實作（2026-12-10）：開始畫面的「設定 AI 助手」精靈、內建 ACP 與 Claude 執行檔、token 加密保存。用真的 setup-token 走完整流程還沒實測。
 
 ## 結論

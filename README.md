@@ -74,8 +74,9 @@ npm run verify
 
 `npm run dist:mac`（macOS Apple Silicon）與 `npm run dist:win`（Windows x64）各產出一個免安裝 zip 到 `dist/`，在 macOS 上兩個都能打。
 
-- 腳本 `tools/build-dist.mjs` 先下載與 Agent SDK 同版本、目標平台的 Claude 執行檔，再交給 electron-builder（設定在 `electron-builder.yml`）；打完檢查 zip 裡該有的檔都在、app 目錄最上層只有 `package.json`、`LICENSE`、`packages`、`specs`、`node_modules`，也沒有其他平台的執行檔。
-- 沒有簽章（docs/20 Q3）：Windows 第一次執行會跳 SmartScreen，按「其他資訊」→「仍要執行」；macOS 要在 Finder 對 app 按右鍵 →「打開」。macOS 版也不做 ad-hoc 重簽，Claude 執行檔保持 Anthropic 原本的簽章。
+- 腳本 `tools/build-dist.mjs` 交給 electron-builder（設定在 `electron-builder.yml`）；打完檢查 zip 裡該有的檔都在、app 目錄最上層只有 `package.json`、`LICENSE`、`packages`、`specs`、`node_modules`，也沒有 Claude 執行檔與只對打包那台有用的原生元件。
+- 不附帶 Claude 執行檔（docs/20）：要用 AI 助手，使用者先自己安裝 Claude Code 並執行 `claude auth login`；app 的「設定 AI 助手」會找到它、引導登入、試問一句。大小：macOS arm64 123 MB、Windows x64 149 MB。
+- 沒有簽章（docs/20 Q3）：Windows 第一次執行會跳 SmartScreen，按「其他資訊」→「仍要執行」；macOS 要在 Finder 對 app 按右鍵 →「打開」。
 - macOS 版在 Apple Silicon 上實際啟動測過；Windows 版只在 macOS 上檢查過檔案，還沒有在 Windows 上實際執行。
 
 ## 用詞

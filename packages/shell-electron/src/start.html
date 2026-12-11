@@ -12,19 +12,16 @@
     <div><h1>MeetingWithAI</h1><p class="muted">打開一份 HTML 簡報就是一個專案：問答、筆記、AI 費用與匯出都接回同一個工作目錄。</p></div>
     <div class="ai" id="auth"><label for="ai-bot">AI 助手</label> <select id="ai-bot"></select> <span id="auth-msg">檢查中…</span> <button id="btn-auth" title="重新檢查">重新檢查</button> <button id="btn-setup" class="primary" title="引導你產生 Claude 的 setup-token、貼上、試問一句（約 3 分鐘）">設定 AI 助手</button></div>
   </header>
-  <!-- AI 助手設定精靈（docs/17）：檢查 → 產生 setup-token → 貼上 → 試問；通過才切成「啟用」 -->
+  <!-- AI 助手設定精靈（docs/17、docs/20）：找 Claude Code → 開終端機登入 → 試問；通過才切成「啟用」。app 不收、不存任何 Claude 憑證 -->
   <section class="card" id="setup" hidden>
-    <h2>設定 AI 助手 <span class="muted small">約 3 分鐘；需要 Claude 訂閱（Pro 以上）</span></h2>
+    <h2>設定 AI 助手 <span class="muted small">約 1 分鐘；需要先安裝 Claude Code，並有 Claude 訂閱（Pro 以上）或 API key</span></h2>
     <ol class="steps">
-      <li><b>檢查</b> 執行 AI 的程式：<span id="chk-runtime">…</span>｜網路：<span id="chk-net">…</span></li>
-      <li><b>產生 token</b> <button id="btn-setup-term">開終端機產生</button>
-        <span class="muted small">瀏覽器會跳出 Claude 的授權頁，按同意後，終端機會印出一串 token，把它整串複製。也可以自己開終端機貼上這行：</span>
+      <li><b>檢查</b> Claude Code：<span id="chk-runtime">…</span>｜網路：<span id="chk-net">…</span></li>
+      <li><b>登入</b> <button id="btn-setup-term">開終端機登入</button>
+        <span class="muted small">登入走 Anthropic 自己的流程（瀏覽器會跳出登入頁），憑證由 Claude Code 自己保存，這個 app 不經手。已經登入過可以跳過。也可以自己開終端機貼上這行：</span>
         <code id="setup-cmd"></code></li>
-      <li><b>貼上</b> <input id="setup-token" type="password" autocomplete="off" spellcheck="false" placeholder="貼上 setup-token"> <button id="btn-setup-save" class="primary">儲存並試問</button>
-        <span class="muted small">token 只存在這台電腦的系統鑰匙圈，不會寫進專案或匯出檔。</span></li>
-      <li><b>試問</b> <span id="setup-result" class="muted">貼上後自動用 token 問一句，通過才啟用（花費約 0.01 USD 以內）</span></li>
+      <li><b>試問</b> <button id="btn-setup-verify" class="primary">登入好了，試問</button> <span id="setup-result" class="muted">用你的 Claude Code 問一句，通過才啟用（花費約 0.01 USD 以內）</span></li>
     </ol>
-    <p id="setup-configured" hidden><span id="setup-configured-text"></span> <button id="btn-setup-remove">移除 token</button></p>
     <button id="btn-setup-close">先不設定</button> <span class="muted small">不設定也能看簡報、記筆記、搜尋，也能看示範。</span>
   </section>
   <section class="hero card">

@@ -202,11 +202,11 @@ npx electron packages/shell-electron/main.mjs
 
 ### 設定 AI 助手（docs/17）
 
-- 開始畫面的「設定 AI 助手」：檢查 → 開終端機執行內建的 `claude setup-token`（在瀏覽器按同意）→ 把 token 貼回來 → 試問一句，通過才切成「啟用」。
-- token 用 Electron safeStorage（macOS 鑰匙圈）加密，存在 `<資料目錄>/MeetingWithAI/secrets/`；啟動 Claude 時才經環境變數 `CLAUDE_CODE_OAUTH_TOKEN` 帶進去。畫面只顯示末 4 碼，到期前 30 天提醒。
-- `agents/acp-claude.yaml` 用內建指令 `mwai-claude-acp`（裝進 app 的 ACP 套件，用 Electron 的 Node 執行）與 `mwai-claude`（Agent SDK 附的 Claude 執行檔）；使用者不必裝 Node 與 Claude Code。
-- 沒用精靈存 token 時，沿用本機 Claude Code 的登入（開發者環境）。
-- 測試設 `MWAI_SETUP_FAKE=1`：網路檢查與試問都不連網（token 含 `BAD` 就回 401）。verify 底下（`MWAI_VERIFY=1`）內建的 Claude 一律拒絕執行。
+- app 不附帶 Claude 執行檔，也不收、不存任何 Claude 憑證（docs/20，2026-12-11 改版）：用使用者自己裝的 Claude Code 與它自己的登入。
+- 開始畫面的「設定 AI 助手」：檢查（找到 Claude Code、網路）→ 開終端機執行 `claude auth login`（Anthropic 自己的登入流程）→ 試問一句，通過才切成「啟用」。
+- 找 Claude Code 的順序（`src/ai-setup.mjs` 的 `claudeCandidates`）：`MWAI_CLAUDE_BIN` → 開發時 node_modules 裡 Agent SDK 附的那一份 → PATH → `~/.local/bin`、`~/.claude/local`、`/opt/homebrew/bin`、`/usr/local/bin`（Windows：`%USERPROFILE%\.local\bin`、`%LOCALAPPDATA%\Programs\claude`）。從 Finder 啟動的 app 只有系統 PATH，所以常見位置要另外找。
+- `agents/acp-claude.yaml` 用內建指令 `mwai-claude-acp`（裝進 app 的 ACP 套件，用 Electron 的 Node 執行，Claude Code 的位置經 `CLAUDE_CODE_EXECUTABLE` 帶給它）與 `mwai-claude`（Claude Code 本身，認證檢查 `claude auth status` 用）；直接用 Agent SDK 的地方（逐字稿產生、claude-managed）由 `withClaudeExecutable` 帶 `pathToClaudeCodeExecutable`。
+- 測試設 `MWAI_SETUP_FAKE=1`：網路檢查與試問都不連網（值是 `not_logged_in` 就回 401）。verify 底下（`MWAI_VERIFY=1`）真的 Claude 一律拒絕執行。
 
 ### 助手記憶（docs/19）
 

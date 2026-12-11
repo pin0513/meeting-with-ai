@@ -126,5 +126,5 @@ Agent SDK 安裝時會帶一個平台套件（例 `@anthropic-ai/claude-agent-sd
 
 ⓘ [通知] 對 docs/17 的影響：docs/17 的設定精靈讓使用者用 `claude setup-token`（自己的訂閱）。上表第 3、4 列對這種用法的方向不一致，文件沒有給定論。
 
-? [詢問] 第 3 階段開始前要 Paul 決定：安裝檔包不包 Claude 執行檔（包：使用者裝完就能用；不包：第一次啟動時引導使用者自己安裝 Claude Code，app 只呼叫使用者裝好的執行檔），以及預設的登入方式要不要改成 API key。
+ⓘ [通知] 2026-12-11 Paul 決定：不包 Claude 執行檔，用使用者自己裝的 Claude Code 與它自己的登入（`claude auth login`）；app 不收、不存任何 Claude 憑證，原本的 setup-token 保存拿掉（docs/17 開頭的改版說明）。附帶效果：免安裝 zip 從 307–330 MB 降到 123 MB（macOS arm64）與 149 MB（Windows x64）。打包腳本檢查 zip 裡沒有任何平台的 Claude 執行檔。
 

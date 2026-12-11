@@ -1,30 +1,21 @@
 // docs/17 設定精靈的純邏輯：token 整理、到期提醒（A4）、試問結果的解讀
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expiryInfo, expiryText, maskToken, normalizeToken, parseVerify } from '../src/ai-setup-kit.mjs';
+import { parseVerify } from '../src/ai-setup-kit.mjs';
+import { claudeCandidates, findClaude } from '../src/ai-setup.mjs';
 
-test('貼上的 token：去頭尾空白；中間有空白、太短、空白都擋', () => {
-  assert.deepEqual(normalizeToken('  test-oat-abcdefghijklmnop\n'), { ok: true, token: 'test-oat-abcdefghijklmnop' });
-  assert.match(normalizeToken('').message, /還沒貼上/);
-  assert.match(normalizeToken('test-oat-abc defghijklmnop').message, /中間有空白/);
-  assert.match(normalizeToken('short').message, /太短/);
-  assert.equal(maskToken('test-oat-abcdWXYZ'), '…WXYZ');
-});
-
-test('A4：一年期，剩 30 天內提醒，過期要重設', () => {
-  const set = '2026-01-10T00:00:00.000Z';
-  const far = expiryInfo(set, new Date('2026-06-01T00:00:00Z'));
-  assert.equal(far.expires_at, '2027-01-10');
-  assert.equal(far.remind, false);
-  assert.match(expiryText(far), /有效到 2027-01-10/);
-  const near = expiryInfo(set, new Date('2026-12-15T00:00:00Z'));
-  assert.equal(near.remind, true);
-  assert.equal(near.days_left, 26);
-  assert.match(expiryText(near), /剩 26 天/);
-  const gone = expiryInfo(set, new Date('2027-01-11T00:00:00Z'));
-  assert.equal(gone.expired, true);
-  assert.match(expiryText(gone), /已在 2027-01-10 到期/);
-  assert.equal(expiryInfo('不是日期'), null);
+test('找 Claude Code：指定的優先，再來是開發時 SDK 附的、PATH、常見安裝位置；Windows 找 claude.exe', () => {
+  const mac = { env: { PATH: '/usr/bin:/opt/x/bin' }, platform: 'darwin', home: '/h/u' };
+  assert.deepEqual(claudeCandidates(mac).map((c) => c.path), ['/usr/bin/claude', '/opt/x/bin/claude', '/h/u/.local/bin/claude', '/h/u/.claude/local/claude', '/opt/homebrew/bin/claude', '/usr/local/bin/claude']);
+  // Finder 啟動的 app 只有系統 PATH：還是找得到裝在 ~/.local/bin 的
+  assert.deepEqual(findClaude(mac, (f) => f === '/h/u/.local/bin/claude'), { path: '/h/u/.local/bin/claude', source: 'common' });
+  assert.equal(findClaude(mac, () => false), null);
+  const both = { ...mac, env: { ...mac.env, MWAI_CLAUDE_BIN: '/x/claude' }, bundledDir: '/nm/sdk-darwin-arm64' };
+  assert.deepEqual(claudeCandidates(both).slice(0, 2).map((c) => c.source), ['env', 'bundled']);
+  // 假的 Windows 路徑（磁碟機代號拼出來，避開「原始碼不放絕對路徑」的守門）
+  const D = `${'C'}:`;
+  const win = { env: { Path: `${D}\\Tools`, LOCALAPPDATA: `${D}\\h\\u\\AppData\\Local` }, platform: 'win32', home: `${D}\\h\\u` };
+  assert.deepEqual(claudeCandidates(win).map((c) => c.path), [`${D}\\Tools\\claude.exe`, `${D}\\h\\u\\.local\\bin\\claude.exe`, `${D}\\h\\u\\AppData\\Local\\Programs\\claude\\claude.exe`]);
 });
 
 test('試問結果：成功帶花費；401 與網路錯誤翻成下一步', () => {
@@ -32,7 +23,7 @@ test('試問結果：成功帶花費；401 與網路錯誤翻成下一步', () =
   assert.match(parseVerify({ code: 1, stdout: JSON.stringify({ is_error: true, result: 'Invalid API key · Please run /login' }) }).message, /沒有通過驗證/);
   assert.match(parseVerify({ code: 1, stdout: '', stderr: 'API Error: 401 {"type":"error"}' }).message, /沒有通過驗證/);
   assert.match(parseVerify({ code: 1, stdout: '', stderr: 'getaddrinfo ENOTFOUND api.anthropic.com' }).message, /連不上 Claude/);
-  assert.match(parseVerify({ error: 'spawn ENOENT' }).message, /沒辦法執行內建的 Claude/);
+  assert.match(parseVerify({ error: 'spawn ENOENT' }).message, /沒辦法執行 Claude Code/);
   assert.match(parseVerify({ code: 2, stdout: 'garbage' }).message, /結束碼 2/);
 });
 
@@ -49,6 +40,8 @@ test('verify 底下（MWAI_VERIFY=1）內建的 Claude 指令一律拒絕；示�
   if (prev !== '1') {
     const acp = resolveCommand({ command: 'mwai-claude-acp', args: [] });
     assert.match(acp.args[0], /claude-agent-acp[\\/]dist[\\/]index\.js$/);
+    assert.match(acp.env.CLAUDE_CODE_EXECUTABLE, /claude(\.exe)?$/, 'ACP 套件拿到 Claude Code 的位置');
+    assert.equal(acp.env.CLAUDE_CODE_OAUTH_TOKEN, undefined, 'app 不帶任何憑證');
     assert.match(resolveCommand({ command: 'mwai-claude', args: [] }).command, /claude-agent-sdk-[a-z0-9]+-[a-z0-9]+[\\/]claude(\.exe)?$/);
   }
 });

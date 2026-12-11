@@ -3,9 +3,12 @@ appId: io.github.pin0513.meetingwithai
 productName: MeetingWithAI
 directories:
   output: dist
-# 不包成 asar：ACP 代理（Electron 當 Node 跑）會再啟動 Claude 執行檔，執行檔不能放在 asar 裡
+# 不包成 asar：ACP 代理（Electron 當 Node 跑）與 mcp-bridge 以檔案路徑啟動，留在 asar 外最單純
 asar: false
+# Electron 的語系檔只留繁體中文與英文（Windows 版原本 55 個、解開 48 MB）
+electronLanguages: [zh-TW, en-US]
 npmRebuild: false
+# 不附帶 Claude 執行檔：用使用者自己裝的 Claude Code（docs/20：散布執行檔要另外談授權；每個平台約 160 MB）。
 # 帶哪些檔寫在 win.files、mac.files 各一份完整清單：平台的清單只寫排除時，electron-builder 會自動補上「全部檔案」，
 # 把整個 repo（含 local/ 的禁字清單、.claude/）帶進去（2026-12-11 第一次打 Mac 版踩到）。tools/build-dist.mjs 打完會檢查。
 win:
@@ -14,7 +17,6 @@ win:
       arch: [x64]
   # 不簽章、不改 exe 的圖示與版本資訊：在 macOS 上改 exe 要 Wine（docs/20 Q3：第一版不簽）
   signAndEditExecutable: false
-  # 每個平台只帶自己的 Claude 執行檔（一份約 370–400 MB）
   files:
     - package.json
     - LICENSE
@@ -22,15 +24,15 @@ win:
     - specs/**/*
     - "!packages/**/test/**"
     - "!**/*.test.mjs"
-    - "!node_modules/@anthropic-ai/claude-agent-sdk-darwin-*/**"
-    - "!node_modules/@anthropic-ai/claude-agent-sdk-linux-*/**"
-    - "!node_modules/@anthropic-ai/claude-agent-sdk-win32-arm64/**"
+    - "!node_modules/@anthropic-ai/claude-agent-sdk-*-*/**"
+    # pdfjs-dist 附帶的 Node 用 canvas（原生程式、只對打包那台的平台）：PDF 在 Chromium 裡轉，用不到
+    - "!node_modules/@napi-rs/**"
 mac:
   target:
     - target: zip
       arch: [arm64]
   category: public.app-category.productivity
-  # 不簽章（docs/20 Q3）；也不能做 ad-hoc 重簽：那會改到 Anthropic 簽過的 claude 執行檔（docs/20：執行檔不能改）
+  # 不簽章（docs/20 Q3）
   identity: null
   files:
     - package.json
@@ -39,6 +41,6 @@ mac:
     - specs/**/*
     - "!packages/**/test/**"
     - "!**/*.test.mjs"
-    - "!node_modules/@anthropic-ai/claude-agent-sdk-win32-*/**"
-    - "!node_modules/@anthropic-ai/claude-agent-sdk-linux-*/**"
-    - "!node_modules/@anthropic-ai/claude-agent-sdk-darwin-x64/**"
+    - "!node_modules/@anthropic-ai/claude-agent-sdk-*-*/**"
+    # pdfjs-dist 附帶的 Node 用 canvas（原生程式、只對打包那台的平台）：PDF 在 Chromium 裡轉，用不到
+    - "!node_modules/@napi-rs/**"

@@ -1,21 +1,43 @@
-// AI 助手設定精靈（docs/17）：內建的 Claude 執行檔與 ACP 套件、setup-token 的保存（系統鑰匙圈加密）、試問、開終端機。
-// 不變式 A1：token 只在加密檔與 ACP 程序的環境變數裡；不寫進工作目錄、記錄檔、匯出、開場知識。
+// AI 助手設定精靈（docs/17、docs/20）：找使用者裝的 Claude Code、開終端機用 Anthropic 自己的流程登入、試問、檢查網路。
+// app 不收、不存、不轉交任何 Claude 憑證（docs/20：第三方不能儲存或居中處理 claude.ai 的憑證）。
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { expiryInfo, maskToken, parseVerify } from './ai-setup-kit.mjs';
+import { parseVerify } from './ai-setup-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const pkgDir = (name) => { try { return path.dirname(require.resolve(`${name}/package.json`)); } catch { return null; } };
 
-// Agent SDK 依平台附的原生 Claude 執行檔（optional dependencies）
+// Claude 執行檔：app 不附帶，用使用者自己安裝的 Claude Code（docs/20：散布 Claude 執行檔與儲存 claude.ai 憑證都不在第三方可做的範圍）。
+// 找的順序：MWAI_CLAUDE_BIN（指定）→ 開發時 node_modules 裡 Agent SDK 附的那一份 → PATH → 常見安裝位置。
+// 從 Finder、開始功能表啟動的 app 拿不到終端機的 PATH，所以常見安裝位置要另外找。
+export function claudeCandidates({ env = process.env, platform = process.platform, home = os.homedir(), bundledDir = null } = {}) {
+  const exe = platform === 'win32' ? 'claude.exe' : 'claude';
+  const sep = platform === 'win32' ? ';' : ':';
+  const join = platform === 'win32' ? path.win32.join : path.posix.join;
+  const out = [];
+  if (env.MWAI_CLAUDE_BIN) out.push({ path: env.MWAI_CLAUDE_BIN, source: 'env' });
+  if (bundledDir) out.push({ path: join(bundledDir, exe), source: 'bundled' });
+  for (const d of String(env.PATH ?? env.Path ?? '').split(sep).filter(Boolean)) out.push({ path: join(d, exe), source: 'path' });
+  const common = platform === 'win32'
+    ? [join(home, '.local', 'bin'), env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs', 'claude')]
+    : [join(home, '.local', 'bin'), join(home, '.claude', 'local'), '/opt/homebrew/bin', '/usr/local/bin'];
+  for (const d of common.filter(Boolean)) out.push({ path: join(d, exe), source: 'common' });
+  return out;
+}
+export function findClaude(opts = {}, exists = (f) => { try { return fs.statSync(f).isFile(); } catch { return false; } }) {
+  return claudeCandidates(opts).find((c) => exists(c.path)) ?? null;
+}
 export function claudeBin() {
-  const dir = pkgDir(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`);
-  if (!dir) return null;
-  const f = path.join(dir, process.platform === 'win32' ? 'claude.exe' : 'claude');
-  return fs.existsSync(f) ? f : null;
+  const bundledDir = pkgDir(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`);
+  return findClaude({ bundledDir })?.path ?? null;
+}
+export const CLAUDE_MISSING = '找不到 Claude Code：請先安裝 Claude Code，再到終端機執行 claude auth login 登入；裝好後按「重新檢查」';
+// SDK 的 query 一律帶上找到的執行檔（打包的 app 沒有 SDK 附的那一份）
+export function withClaudeExecutable(sdk) {
+  return { ...sdk, query: (a) => sdk.query({ ...a, options: { pathToClaudeCodeExecutable: claudeBin() ?? undefined, ...(a?.options || {}) } }) };
 }
 export function acpEntry() {
   const dir = pkgDir('@agentclientprotocol/claude-agent-acp');
@@ -23,52 +45,29 @@ export function acpEntry() {
   return f && fs.existsSync(f) ? f : null;
 }
 
-// token 存在 app 資料目錄的 secrets/：內容用 Electron safeStorage（macOS 鑰匙圈、Windows DPAPI）加密；不能加密就不存
-const files = (home) => { const d = path.join(home, 'MeetingWithAI', 'secrets'); return { dir: d, bin: path.join(d, 'claude-setup-token.bin'), meta: path.join(d, 'claude-setup-token.json') }; };
-export function tokenMeta(home) {
-  const f = files(home);
-  if (!fs.existsSync(f.bin) || !fs.existsSync(f.meta)) return null;
-  try { const m = JSON.parse(fs.readFileSync(f.meta, 'utf8')); return { ...m, expiry: expiryInfo(m.set_at) }; } catch { return null; }
-}
-export function saveToken(home, token, safeStorage) {
-  if (!safeStorage.isEncryptionAvailable()) throw new Error('這台電腦的系統鑰匙圈不能用，token 不存（不會用明文存）');
-  const f = files(home);
-  fs.mkdirSync(f.dir, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(f.bin, safeStorage.encryptString(token), { mode: 0o600 });
-  fs.writeFileSync(f.meta, `${JSON.stringify({ set_at: new Date().toISOString(), mask: maskToken(token), kind: 'setup-token' }, null, 2)}\n`, { mode: 0o600 });
-}
-export function loadToken(home, safeStorage) {
-  const f = files(home);
-  try { return fs.existsSync(f.bin) && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(fs.readFileSync(f.bin)) : null; } catch { return null; }
-}
-export function removeToken(home) { const f = files(home); for (const x of [f.bin, f.meta]) fs.rmSync(x, { force: true }); }
-
-// 試問：用這個 token 跑內建的 claude -p 一句話。測試設 MWAI_SETUP_FAKE（不連網、不花錢）：token 含 BAD 就回 401，其餘算通過
-export function verifyToken(token, { timeoutMs = 90000 } = {}) {
+// 試問：用使用者自己的 Claude Code 登入問一句（app 不經手任何憑證）。測試設 MWAI_SETUP_FAKE（不連網、不花錢）：值是 not_logged_in 就回 401，其餘算通過
+export function verifyLogin({ timeoutMs = 90000 } = {}) {
   const fake = process.env.MWAI_SETUP_FAKE;
-  if (fake) return Promise.resolve(!token.includes('BAD') ? { ok: true, cost_usd: 0, answer: 'OK（測試）' } : parseVerify({ code: 1, stdout: JSON.stringify({ is_error: true, result: 'Invalid API key · 401 Unauthorized' }) }));
+  if (fake) return Promise.resolve(fake !== 'not_logged_in' ? { ok: true, cost_usd: 0, answer: 'OK（測試）' } : parseVerify({ code: 1, stdout: JSON.stringify({ is_error: true, result: 'Invalid API key · 401' }) }));
   if (process.env.MWAI_VERIFY === '1') return Promise.resolve({ ok: false, message: 'verify 底下不執行真實的 Claude（MWAI_VERIFY=1）' });
   const bin = claudeBin();
-  if (!bin) return Promise.resolve({ ok: false, message: '找不到內建的 Claude 執行檔：app 安裝不完整，請重新安裝' });
-  const env = { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: token };
-  delete env.ANTHROPIC_API_KEY; // 試的是這個 token：API key 的優先順序比較高，要拿掉
-  delete env.ANTHROPIC_AUTH_TOKEN;
+  if (!bin) return Promise.resolve({ ok: false, message: CLAUDE_MISSING });
   return new Promise((resolve) => {
-    execFile(bin, ['-p', 'Reply with exactly: OK', '--output-format', 'json', '--max-turns', '1'], { env, cwd: os.tmpdir(), timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(bin, ['-p', 'Reply with exactly: OK', '--output-format', 'json', '--max-turns', '1'], { cwd: os.tmpdir(), timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
       resolve(parseVerify({ code: err?.code ?? 0, stdout, stderr, error: err && !stdout ? (err.killed ? '逾時' : err.message) : null }));
     });
   });
 }
 
-// 開一個終端機視窗執行內建的 claude setup-token；同時回傳指令文字，讓使用者也可以自己貼
-export function setupTokenCommand() {
+// 開一個終端機視窗執行 claude auth login（登入走 Anthropic 自己的流程）；同時回傳指令文字，讓使用者也可以自己貼
+export function loginCommand() {
   const bin = claudeBin();
   if (!bin) return null;
-  return process.platform === 'win32' ? `& "${bin}" setup-token` : `'${bin.replace(/'/g, "'\\''")}' setup-token`;
+  return process.platform === 'win32' ? `& "${bin}" auth login` : `'${bin.replace(/'/g, "'\\''")}' auth login`;
 }
-export function openSetupTerminal() {
-  const cmd = setupTokenCommand();
-  if (!cmd) return { ok: false, message: '找不到內建的 Claude 執行檔', cmd: null };
+export function openLoginTerminal() {
+  const cmd = loginCommand();
+  if (!cmd) return { ok: false, message: CLAUDE_MISSING, cmd: null };
   if (process.env.MWAI_SETUP_FAKE) return { ok: true, cmd, fake: true };
   try {
     if (process.platform === 'darwin') spawn('osascript', ['-e', `tell application "Terminal" to do script ${JSON.stringify(cmd)}`, '-e', 'tell application "Terminal" to activate'], { detached: true, stdio: 'ignore' }).unref();

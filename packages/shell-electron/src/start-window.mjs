@@ -7,16 +7,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAcpAdapter, createNodeFs, createToolsOpener, loadConfig, loadSchemas } from '../../engine/src/index.mjs';
-import { resolveCommand, setTokenProvider, spawnBuiltinAware } from './builtin-agents.mjs';
-import { checkNetwork, claudeBin, acpEntry, loadToken, openSetupTerminal, removeToken, saveToken, setupTokenCommand, tokenMeta, verifyToken } from './ai-setup.mjs';
-import { expiryText, normalizeToken } from './ai-setup-kit.mjs';
+import { resolveCommand, spawnBuiltinAware } from './builtin-agents.mjs';
+import { CLAUDE_MISSING, acpEntry, checkNetwork, claudeBin, loginCommand, openLoginTerminal, verifyLogin } from './ai-setup.mjs';
 import { DEMO_PAGES, DEMO_TOPIC, checkAuth, generateDemoContent, listProjects, writeDemoProject } from './start-kit.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const QUICK_TOPIC = '用 4 頁介紹「先算清楚再動手」：為什麼要先結算、怎麼做、明天可以先試哪一步';
 
 // 執行認證檢查的指令：不經過 shell；結束碼不看（claude auth status 沒登入時也可能是 0），只看輸出的 JSON。
-// 內建指令（mwai-claude）換成 app 帶的 Claude 執行檔（docs/17）
+// 內建指令（mwai-claude）換成使用者裝的 Claude Code（docs/17、docs/20）
 const runCheck = (argv, timeoutMs) => new Promise((resolve) => {
   let c;
   try { c = resolveCommand({ command: argv[0], args: argv.slice(1), env: {} }); } catch (e) { resolve({ error: e.message }); return; }
@@ -54,7 +53,7 @@ export async function runStartScreen({ home, specsDir, botId = null, hidden = fa
 
   const st = {
     seq: 0, projects: listProjects(root), dir: path.join(home, 'MeetingWithAI-demo'), topic: DEMO_TOPIC, pages: DEMO_PAGES.default,
-    auth: { state: 'checking', message: '檢查中…' }, setup: { open: false, checks: null, cmd: null, terminal: null, verifying: false, result: null, configured: null }, busy: false, progress: '', error: null, bots: choices, botId: bot?.id ?? (botId && botId !== OFF ? botId : OFF),
+    auth: { state: 'checking', message: '檢查中…' }, setup: { open: false, checks: null, cmd: null, terminal: null, verifying: false, result: null }, busy: false, progress: '', error: null, bots: choices, botId: bot?.id ?? (botId && botId !== OFF ? botId : OFF),
   };
   const win = new BrowserWindow({
     width: 1100, height: 800, show: false, title: 'MeetingWithAI',
@@ -65,48 +64,36 @@ export async function runStartScreen({ home, specsDir, botId = null, hidden = fa
     st.auth = { state: 'checking', message: '檢查中…' };
     push();
     const want = st.botId;
-    st.setup.configured = tokenMeta(home);
-    const tm = st.setup.configured;
-    // 精靈存過 setup-token（docs/17）：就算設定好了；到期前 30 天提醒
-    const r = st.botId === OFF ? { ok: false, state: 'off', message: tm ? 'AI 助手不啟用（token 已設定，選「啟用」就能用）' : 'AI 助手不啟用：可以看簡報、記筆記、搜尋。要用 AI 就按「設定 AI 助手」' }
-      : tm && !tm.expiry?.expired ? { ok: true, state: 'ok', message: `已設定 setup-token（${tm.mask}）；${expiryText(tm.expiry)}` }
-        : bot ? await checkAuth(def, runCheck) : { ok: false, state: 'error', message: `找不到助手設定 bots/${st.botId}.yaml` };
+    // 登入狀態一律問使用者的 Claude Code（claude auth status）；app 不存任何憑證（docs/20）
+    const r = st.botId === OFF ? { ok: false, state: 'off', message: 'AI 助手不啟用：可以看簡報、記筆記、搜尋。要用 AI 就按「設定 AI 助手」' }
+      : bot ? await checkAuth(def, runCheck) : { ok: false, state: 'error', message: `找不到助手設定 bots/${st.botId}.yaml` };
     if (want !== st.botId) return; // 檢查途中換了助手：以新的為準
     st.auth = r;
     if (!r.ok && st.botId !== OFF) openSetup(); // 選了「啟用」但還沒設定：直接帶進精靈
     push();
   };
 
-  // ───────────── 設定精靈（docs/17）：檢查 → 產生 setup-token → 貼上 → 試問 ─────────────
-  setTokenProvider(() => loadToken(home, safeStorage));
+  // ───────────── 設定精靈（docs/17、docs/20）：找 Claude Code → 開終端機用 claude auth login 登入 → 試問 ─────────────
   const realBot = () => choices.find((b) => b.id !== OFF && b.supported)?.id ?? null;
   async function openSetup() {
-    st.setup = { ...st.setup, open: true, result: null, cmd: setupTokenCommand(), configured: tokenMeta(home), checks: { runtime: { ok: Boolean(claudeBin() && acpEntry()), message: claudeBin() && acpEntry() ? 'app 內建，不用安裝' : 'app 安裝不完整：找不到內建的 Claude' }, network: { ok: null, message: '檢查中…' } } };
+    const bin = claudeBin();
+    const runtime = !bin ? { ok: false, message: CLAUDE_MISSING } : !acpEntry() ? { ok: false, message: 'app 安裝不完整：找不到內建的 ACP 套件' } : { ok: true, message: `找到 Claude Code：${bin}` };
+    st.setup = { ...st.setup, open: true, result: null, cmd: loginCommand(), checks: { runtime, network: { ok: null, message: '檢查中…' } } };
     push();
     const n = await checkNetwork(net);
     st.setup.checks.network = n.ok ? { ok: true, message: '連得到 Claude' } : n;
     push();
   }
-  async function saveSetup(raw) {
-    const n = normalizeToken(raw);
-    if (!n.ok) { st.setup.result = { ok: false, message: n.message }; push(); return; }
+  async function verifySetup() {
     st.setup.verifying = true; st.setup.result = null; push();
-    const v = await verifyToken(n.token);
+    const v = await verifyLogin();
     st.setup.verifying = false;
-    if (!v.ok) { st.setup.result = v; push(); return; } // 試問沒過：不存、不啟用（不變式 A2）
-    try { saveToken(home, n.token, safeStorage); } catch (e) { st.setup.result = { ok: false, message: e.message }; push(); return; }
+    if (!v.ok) { st.setup.result = v; push(); return; } // 試問沒過：不啟用（不變式 A2）
     st.setup.result = { ok: true, message: `試問成功${v.cost_usd != null ? `（花費 ${v.cost_usd.toFixed(4)} USD）` : ''}：AI 助手已啟用`, cost_usd: v.cost_usd ?? null };
     const id = realBot();
     if (id) { selectBot(id); st.botId = id; savePrefs(); }
     st.setup.open = false;
     await checkNow();
-  }
-  function removeSetup() {
-    removeToken(home);
-    st.setup.configured = null;
-    st.setup.result = { ok: true, message: '已移除 token：AI 助手改成不啟用' };
-    selectBot(OFF); st.botId = OFF; savePrefs();
-    checkNow();
   }
 
   let finish;
@@ -147,9 +134,8 @@ export async function runStartScreen({ home, specsDir, botId = null, hidden = fa
     if (action === 'auth.check') { checkNow(); return; }
     if (action === 'setup.open') { openSetup(); return; }
     if (action === 'setup.close') { st.setup.open = false; push(); return; }
-    if (action === 'setup.terminal') { st.setup.terminal = openSetupTerminal(); push(); return; }
-    if (action === 'setup.save') { saveSetup(data?.token); return; }
-    if (action === 'setup.remove') { removeSetup(); return; }
+    if (action === 'setup.terminal') { st.setup.terminal = openLoginTerminal(); push(); return; }
+    if (action === 'setup.verify') { verifySetup(); return; }
     if (action === 'bot.select') { if (data === OFF || config.bots?.[data]) { selectBot(data); st.botId = data; st.error = null; checkNow(); } return; }
     if (action === 'open.project') { const p = st.projects[data?.index]; if (p?.exists) pick(p.deckPath, 'project'); return; }
     if (action === 'open.file') {
@@ -186,7 +172,7 @@ async function runStartSmoke({ win, st, smokeStart, log, pick, finish }) {
   const js = (code) => win.webContents.executeJavaScript(code);
   const until = async (fn, what, ms = 60000) => { const t0 = Date.now(); while (!(await fn())) { if (Date.now() - t0 > ms) throw new Error(`開始畫面等不到：${what}`); await new Promise((r) => setTimeout(r, 50)); } };
   const snap = async () => ({
-    bot: st.botId, auth: { ...st.auth }, setup: { open: await js("!document.getElementById('setup').hidden"), checks: st.setup.checks, result: st.setup.result, configured: st.setup.configured ? { mask: st.setup.configured.mask } : null, cmd: Boolean(st.setup.cmd), terminal: st.setup.terminal ? { ok: st.setup.terminal.ok } : null, ai_buttons_hint: await js("document.getElementById('auth-msg').textContent") }, bot_label: await js("document.getElementById('ai-bot').selectedOptions[0]?.textContent ?? null"), quick_disabled: await js("document.getElementById('btn-quick').disabled"), gen_disabled: await js("document.getElementById('btn-gen').disabled"), auth_text: await js("document.getElementById('auth-msg').textContent"),
+    bot: st.botId, auth: { ...st.auth }, setup: { open: await js("!document.getElementById('setup').hidden"), checks: st.setup.checks, result: st.setup.result, cmd: Boolean(st.setup.cmd), terminal: st.setup.terminal ? { ok: st.setup.terminal.ok } : null, ai_buttons_hint: await js("document.getElementById('auth-msg').textContent") }, bot_label: await js("document.getElementById('ai-bot').selectedOptions[0]?.textContent ?? null"), quick_disabled: await js("document.getElementById('btn-quick').disabled"), gen_disabled: await js("document.getElementById('btn-gen').disabled"), auth_text: await js("document.getElementById('auth-msg').textContent"),
     projects: await js("[...document.querySelectorAll('#projects li')].map((li) => li.innerText)"), error: await js("document.getElementById('error').hidden ? null : document.getElementById('error').textContent"),
   });
   for (const s of smokeStart) {
@@ -194,21 +180,21 @@ async function runStartSmoke({ win, st, smokeStart, log, pick, finish }) {
     if (s.auth) { await until(() => st.auth.state === s.auth, `認證狀態 ${s.auth}`, 30000); await until(async () => Number(await js('document.body.dataset.seq || 0')) >= st.seq, '畫面畫出認證結果'); log.push({ step: 'auth', ...(await snap()) }); }
     else if (s.bot) { await js(`(() => { const e = document.getElementById('ai-bot'); e.value = ${JSON.stringify(s.bot)}; e.dispatchEvent(new Event('change')); })()`); await until(() => st.botId === s.bot && st.auth.state !== 'checking', `換成 ${s.bot}`); log.push({ step: 'bot', ...(await snap()) }); }
     else if (s.snap) log.push({ step: 'snap', ...(await snap()) });
-    // 設定精靈：setup＝open｜terminal｜remove｜close；setup_save＝要貼的 token（等試問結束）
+    // 設定精靈：setup＝open｜terminal｜close；setup_verify＝按「試問」（等試問結束）
     else if (s.setup) {
       const n0 = st.seq;
-      await js(`document.getElementById(${JSON.stringify({ open: 'btn-setup', terminal: 'btn-setup-term', remove: 'btn-setup-remove', close: 'btn-setup-close' }[s.setup])}).click()`);
+      await js(`document.getElementById(${JSON.stringify({ open: 'btn-setup', terminal: 'btn-setup-term', close: 'btn-setup-close' }[s.setup])}).click()`);
       await until(() => st.seq > n0 && (s.setup !== 'open' || st.setup.checks?.network?.ok !== null), `精靈 ${s.setup}`);
       await until(() => st.auth.state !== 'checking', '認證檢查結束', 30000);
       await until(async () => Number(await js('document.body.dataset.seq || 0')) >= st.seq, '畫面畫出精靈');
       log.push({ step: 'setup', action: s.setup, ...(await snap()) });
-    } else if (s.setup_save !== undefined) {
+    } else if (s.setup_verify) {
       const n0 = st.seq;
-      await js(`(() => { document.getElementById('setup-token').value = ${JSON.stringify(s.setup_save)}; document.getElementById('btn-setup-save').click(); })()`);
+      await js("document.getElementById('btn-setup-verify').click()");
       await until(() => st.seq > n0 && !st.setup.verifying && st.setup.result !== null, '試問結束', 120000);
       await until(() => st.auth.state !== 'checking', '認證檢查結束', 30000);
       await until(async () => Number(await js('document.body.dataset.seq || 0')) >= st.seq, '畫面畫出結果');
-      log.push({ step: 'setup_save', ...(await snap()), input_after: await js("document.getElementById('setup-token').value") });
+      log.push({ step: 'setup_verify', ...(await snap()) });
     }
     else if (s.quick) { if (s.quick !== true) st.dir = s.quick; await js("document.getElementById('btn-quick').click()"); return; }
     else if (s.shot) { try { fs.writeFileSync(s.shot, (await win.webContents.capturePage()).toPNG()); log.push({ step: 'shot', file: s.shot }); } catch (e) { log.push({ step: 'shot', error: e.message }); } }

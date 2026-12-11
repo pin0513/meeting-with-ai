@@ -45,7 +45,7 @@ function run(tmp, startSteps, steps = [], extraEnv = {}, voice = 'off') {
   return { res, start: JSON.parse(fs.readFileSync(`${out}.start.json`, 'utf8')) };
 }
 
-test('開始畫面：AI 沒設定 → 不能產生示範簡報，畫面說要設定 setup-token，精靈自動打開', { timeout: 120000 }, () => {
+test('開始畫面：Claude Code 沒登入 → 不能產生示範簡報，畫面說要登入，精靈自動打開', { timeout: 120000 }, () => {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mwai-start-')));
   try {
     setupHome(tmp, false);
@@ -54,7 +54,7 @@ test('開始畫面：AI 沒設定 → 不能產生示範簡報，畫面說要設
     const a = start.log.find((x) => x.step === 'auth');
     assert.equal(start.log[0].bot, 'presenter');
     assert.equal(a.gen_disabled, true);
-    assert.match(a.auth_text, /還沒設定 Claude 的 setup-token/);
+    assert.match(a.auth_text, /還沒登入 Claude Code/);
     assert.equal(a.setup.open, true, '選了啟用但沒設定：精靈自動打開');
     assert.deepEqual(a.projects, ['還沒有專案。開一份簡報，或先按上面的「直接看示範」。']);
     assert.equal(fs.existsSync(path.join(tmp, 'demo')), false, '沒登入就不產生任何東西');
@@ -245,55 +245,34 @@ test('一鍵示範與回到開始畫面：AI 助手預設不啟用、按「直�
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-// docs/17：設定精靈。A2 試問沒過就不啟用、不存；A3 移除後回到不啟用；A1 token 不以明文出現在 app 資料目錄
-test('設定 AI 助手精靈：貼錯（中間有空白）→ 401 的 token 不存不啟用 → 正確的 token 試問通過才啟用 → 重開仍是啟用 → 移除回到不啟用；token 不以明文留在資料目錄', { timeout: 180000 }, () => {
+// docs/17、docs/20：設定精靈。A2 試問沒過就不啟用；app 不收、不存任何 Claude 憑證（沒有 secrets/、沒有 token 輸入框）
+test('設定 AI 助手精靈：找到 Claude Code、有登入指令 → 沒登入時試問失敗、不啟用 → 登入後試問通過才啟用 → 重開仍是啟用；資料目錄沒有任何憑證檔', { timeout: 180000 }, () => {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mwai-setup-')));
-  const GOOD = 'test-oat-GOOD-' + crypto.randomBytes(24).toString('hex');
-  const BAD = 'test-oat-BAD-' + crypto.randomBytes(24).toString('hex');
-  const FAKE_ENV = { MWAI_SETUP_FAKE: '1' };
   try {
-    setupHome(tmp, false);
-    const secrets = path.join(tmp, 'home', 'MeetingWithAI', 'secrets');
-    // 第 1 次開：設定
-    const { start: s1 } = run(tmp, [
-      { auth: 'off' },
-      { setup: 'open' },
-      { setup_save: 'abc def ghi jkl mno pqr stu' },
-      { setup_save: BAD },
-      { setup_save: GOOD },
-      { quit: true },
-    ], [], FAKE_ENV);
-    const [open, spaced, bad, good] = s1.log.filter((x) => x.step === 'setup' || x.step === 'setup_save');
+    setupHome(tmp, true);
+    const steps = [{ auth: 'off' }, { setup: 'open' }, { setup_verify: true }, { quit: true }];
+    // 第 1 次：還沒登入（試問回 401）
+    const { start: s1 } = run(tmp, steps, [], { MWAI_SETUP_FAKE: 'not_logged_in' });
+    const [open, fail] = s1.log.filter((x) => x.step === 'setup' || x.step === 'setup_verify');
     assert.equal(open.setup.open, true);
-    assert.equal(open.setup.checks.runtime.ok, true, '內建的 Claude 執行檔與 ACP 套件都找得到');
+    assert.equal(open.setup.checks.runtime.ok, true, JSON.stringify(open.setup.checks.runtime));
+    assert.match(open.setup.checks.runtime.message, /找到 Claude Code：.*claude(\.exe)?$/);
     assert.equal(open.setup.checks.network.ok, true);
-    assert.equal(open.setup.cmd, true, '有可以自己貼的指令');
-    assert.match(spaced.setup.result.message, /中間有空白/);
-    assert.equal(spaced.bot, 'off');
-    assert.equal(bad.setup.result.ok, false);
-    assert.match(bad.setup.result.message, /沒有通過驗證/);
-    assert.equal(bad.bot, 'off', 'A2：試問沒過不啟用');
-    assert.equal(bad.setup.configured, null, 'A2：試問沒過不存');
-    assert.equal(bad.input_after, '', '送出後輸入框清空，token 不留在畫面上');
+    assert.equal(open.setup.cmd, true, '有可以自己貼的登入指令');
+    assert.equal(fail.setup.result.ok, false);
+    assert.match(fail.setup.result.message, /沒有通過驗證.*claude auth login/);
+    assert.equal(fail.bot, 'off', 'A2：試問沒過不啟用');
+    // 第 2 次：登入好了
+    const { start: s2 } = run(tmp, steps, [], { MWAI_SETUP_FAKE: '1' });
+    const good = s2.log.find((x) => x.step === 'setup_verify');
     assert.equal(good.setup.result.ok, true, JSON.stringify(good.setup.result));
     assert.equal(good.bot, 'presenter', '試問通過才切成啟用');
     assert.equal(good.auth.state, 'ok');
-    assert.match(good.auth.message, new RegExp(`已設定 setup-token（…${GOOD.slice(-4)}）；token 有效到 `));
+    assert.match(good.auth.message, /已登入/);
     assert.equal(good.setup.open, false, '通過後精靈收起來');
-    // A1：存好之後，資料目錄裡任何檔案都不含 token 明文（試過的錯 token 也一樣）
-    const leaks = [];
-    const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const b = fs.readFileSync(f); if (b.includes(GOOD.slice(0, 40)) || b.includes(BAD.slice(0, 40))) leaks.push(path.relative(tmp, f)); } } };
-    walk(path.join(tmp, 'home'));
-    assert.deepEqual(leaks, [], 'A1：token 不以明文寫進資料目錄');
-    assert.deepEqual(fs.readdirSync(secrets).sort(), ['claude-setup-token.bin', 'claude-setup-token.json']);
-    // 第 2 次開：記得啟用與 token；移除後回到不啟用
-    const { start: s2 } = run(tmp, [{ auth: 'ok' }, { setup: 'open' }, { setup: 'remove' }, { quit: true }], [], FAKE_ENV);
-    const again = s2.log.find((x) => x.step === 'auth');
-    assert.equal(again.bot, 'presenter', '重開仍是啟用');
-    assert.match(again.auth.message, /已設定 setup-token/);
-    const removed = s2.log.filter((x) => x.step === 'setup').pop();
-    assert.equal(removed.bot, 'off', 'A3：移除後回到不啟用');
-    assert.equal(removed.setup.configured, null);
-    assert.deepEqual(fs.readdirSync(secrets), [], 'A3：加密檔已刪');
+    // 第 3 次開：記得啟用
+    const { start: s3 } = run(tmp, [{ auth: 'ok' }, { quit: true }], [], { MWAI_SETUP_FAKE: '1' });
+    assert.equal(s3.log.find((x) => x.step === 'auth').bot, 'presenter', '重開仍是啟用');
+    assert.equal(fs.existsSync(path.join(tmp, 'home', 'MeetingWithAI', 'secrets')), false, '不存任何憑證');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
