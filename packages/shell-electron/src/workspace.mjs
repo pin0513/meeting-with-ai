@@ -137,9 +137,16 @@ export function workCopiesFor(root, srcPath, knownDir = null) {
     .map((d) => {
       const at = fs.statSync(path.join(d, 'events.ndjson')).mtime;
       const label = `${at.getMonth() + 1}/${at.getDate()} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-      return { dir: d, at: at.getTime(), label };
+      return { id: path.basename(d), dir: d, at: at.getTime(), label };
     })
     .sort((a, b) => b.at - a.at);
+}
+// 開始畫面選工作副本用：這一份有幾則筆記、套用過幾次修改（數記錄檔的事件，不載入引擎）
+export function copyStats(meetingDir) {
+  let text = '';
+  try { text = fs.readFileSync(path.join(meetingDir, 'events.ndjson'), 'utf8'); } catch { return { notes: 0, edits: 0 }; }
+  const count = (type) => text.split(`"type":"${type}"`).length - 1;
+  return { notes: count('note.created'), edits: count('rev.applied') };
 }
 // 會議建立時固定的 AI 設定（meeting.yaml 的 agents）：接回上一場前要跟這次的一樣
 export function agentsOf(meetingDir) {

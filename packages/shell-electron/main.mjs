@@ -93,6 +93,7 @@ function parseArgs(argv) {
     else if (a === '--bot') o.bot = argv[++i]; // M6：助手設定 bots/<id>.yaml（接法用它的 agent）
     else if (a === '--init-dir') o.initDir = argv[++i]; // M6：deck_dir｜deck_file｜parent，覆寫助手設定
     else if (a === '--new-meeting') o.newMeeting = true; // E18：不接回這份簡報上一場，開新的一份工作副本
+    else if (a === '--meeting') o.meeting = argv[++i]; // E18：接回指定的那一份工作副本（會議目錄名稱，開始畫面選的）；AI 設定跟著那一份
     else if (a === '--debug-console') o.debug = true; // Debug 模式（不能叫 --debug：Electron 會當成已廢除的 node --debug 而拒絕啟動）：Debug 主控台視窗＋log 檔（npm run app:debug）
     else if (a === '--debug-log') o.debugLog = path.resolve(CWD, argv[++i]); // Debug 模式的 log 檔（預設 <home>/MeetingWithAI/logs/debug-<時間>.ndjson）
     else if (a === '--fresh') o.fresh = true; // M6：不續接上次的對話，開新的
@@ -256,6 +257,14 @@ async function startMeeting() {
   const title = args.title || (isUrl ? new URL(args.deck).hostname : path.basename(sot?.path ?? deckPath, path.extname(sot?.path ?? deckPath)));
   const source = isUrl ? { kind: 'url', url: args.deck } : { kind: 'file', path: deckPath };
   // M6：助手（--bot，或 --agent 指定 acp 接法時用預設的 presenter）
+  // 指定接回某一份工作副本（開始畫面選的或 --meeting）：AI 設定跟著那一份，才接得回去（會議建立時就固定）
+  const chosen = args.meeting && srcPath ? workCopiesFor(root, srcPath, loc.dir).find((c) => c.id === args.meeting) ?? null : null;
+  if (args.meeting && !chosen) throw new Error(`這份簡報沒有叫 ${args.meeting} 的工作副本`);
+  if (chosen) {
+    const def = agentsOf(chosen.dir)?.[0]?.definition ?? null;
+    args.agent = def ?? undefined;
+    args.bot = def && engine.config.agents?.[def]?.adapter === 'acp' ? (Object.values(engine.config.bots ?? {}).find((b) => b.agent === def)?.id ?? undefined) : undefined;
+  }
   let bot = null;
   if (args.bot || engine.config.agents?.[args.agent]?.adapter === 'acp') {
     const id = args.bot ?? 'presenter';
@@ -280,7 +289,7 @@ async function startMeeting() {
   const copies = srcPath ? workCopiesFor(root, srcPath, loc.dir) : [];
   if (copies.length && args.newMeeting) notices.push('這次指定開新的一份工作副本');
   else if (copies.length) {
-    const last = copies[0];
+    const last = chosen ?? copies[0];
     const same = JSON.stringify(agentsOf(last.dir)) === JSON.stringify(agents.map((a) => ({ id: a.id, definition: a.definition })));
     if (!same) notices.push(`上一份工作副本（${last.label}）是用不同的 AI 設定建立的，接不回來，這次開新的一份`);
     else {
@@ -307,7 +316,7 @@ async function startMeeting() {
   }
   // 多份工作副本綁同一份來源檔：提醒（開始畫面的清單也標出份數）
   const total = copies.length + (resumed ? 0 : 1);
-  if (total > 1) notices.push(`這份來源檔有 ${total} 份工作副本（每份各有自己的筆記與修改）；${resumed ? `接回最近一份（${resumed.label}）` : '這次是新的一份'}`);
+  if (total > 1) notices.push(`這份來源檔有 ${total} 份工作副本（每份各有自己的筆記與修改）；${resumed ? `接回${resumed === copies[0] ? '最近一份' : '你選的那一份'}（${resumed.label}）` : '這次是新的一份'}`);
   else if (resumed) notices.push(`接回上次的工作副本（${resumed.label}）`);
   // 內建的 AI（mock、claude-managed）由 app 接上；外接的（claude-external）等外部 session 帶 token 經 socket 接入
   let aiNotice = null;
@@ -342,6 +351,7 @@ async function main() {
       return;
     }
     args.deck = picked.deck;
+    if (picked.meeting) args.meeting = picked.meeting; // 開始畫面選了某一份工作副本（E18）
     if (!args.agent && !args.bot && picked.bot) args.bot = picked.bot; // 開始畫面選「不啟用」：不接助手（docs/14 E14）
     args.started = picked;
     if (picked.demo?.title && !args.title) args.title = picked.demo.title; // 示範專案用 AI 產生的標題，不用檔名 index
@@ -1487,7 +1497,7 @@ async function main() {
         return;
       case 'sot.repoint.choose': try { chooseRepoint(data); } catch (err) { ui.message = `沒有完成：${err.message}`; } break;
       case 'app.home': { // 回到開始畫面（docs/14 E11）：重新啟動 app、不帶簡報與 AI，開始畫面就能重選；會議紀錄在 before-quit 收好
-        const drop = new Set(['--deck', '--bot', '--agent', '--title']);
+        const drop = new Set(['--deck', '--bot', '--agent', '--title', '--meeting']);
         const argv = process.argv.slice(1).filter((a, i, all) => !drop.has(a) && !drop.has(all[i - 1]));
         ui.homeArgs = argv;
         ui.message = '回到開始畫面…';

@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { agentsOf, copyStats, workCopiesFor } from './workspace.mjs';
 
 export const RECENT_LIMIT = 50; // 最近的專案最多列 50 份（docs/14 E17）
 
@@ -27,6 +28,17 @@ function driftOf(w) {
   }
   return changed ? (mp.work_revisions ? 'both' : 'sot') : null;
 }
+// 沒存標題時用檔名；檔名是 index（示範專案、網站式簡報）才用資料夾名稱
+export function deckTitle(file) {
+  const base = path.basename(file, path.extname(file));
+  return base.toLowerCase() === 'index' ? path.basename(path.dirname(file)) : base;
+}
+// 同一份來源檔的各份工作副本（E18）：最近用過的在前；給開始畫面選要接回哪一份
+export function copiesOf(wsDir) {
+  // 建立時間取自會議目錄名稱（YYYYMMDD-HHMM-…）：最後使用時間可能好幾份都一樣（例如搬進工作目錄時一起被改過）
+  const createdOf = (id) => { const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(id); return m ? `${Number(m[2])}/${Number(m[3])} ${m[4]}:${m[5]}` : null; };
+  return workCopiesFor(null, null, wsDir).map((c) => ({ id: c.id, label: c.label, created: createdOf(c.id), at: c.at, agent: agentsOf(c.dir)?.[0]?.definition ?? null, ...copyStats(c.dir) }));
+}
 export function listProjects(root, limit = RECENT_LIMIT) {
   const dir = path.join(root, 'workspaces');
   if (!fs.existsSync(dir)) return [];
@@ -44,10 +56,11 @@ export function listProjects(root, limit = RECENT_LIMIT) {
       const src = w.binding?.original ?? w.sot?.path ?? w.deck_path; // PDF 來源：開的是原檔（開啟時再檢查要不要重新轉換）；用備份時仍開原檔路徑（不見就再改用備份）
       // SOT 狀態（docs/18）：原檔不在 → 開啟時會改用備份（或找回搬家的原檔）
       const sotState = fs.existsSync(src) ? 'original' : 'backup';
-      out.push({ id: name, sot_state: sotState, deckPath: src, kind: w.sot?.kind ?? 'html', title: w.title ?? (w.sot ? path.basename(src, path.extname(src)) : path.basename(path.dirname(w.deck_path))), updated: w.updated ?? w.created ?? null, copies: (w.meetings ?? []).filter((d) => fs.existsSync(path.join(d, 'events.ndjson'))).length, drift: driftOf(w), exists: fs.existsSync(src), meetings: (w.meetings ?? []).length });
+      out.push({ id: name, sot_state: sotState, deckPath: src, kind: w.sot?.kind ?? 'html', title: w.title ?? deckTitle(src), updated: w.updated ?? w.created ?? null, copies: (w.meetings ?? []).filter((d) => fs.existsSync(path.join(d, 'events.ndjson'))).length, drift: driftOf(w), exists: fs.existsSync(src), meetings: (w.meetings ?? []).length, dir: path.join(dir, name) });
     } catch { /* 壞掉的 workspace.json 不列 */ }
   }
-  return out.sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, limit);
+  return out.sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, limit)
+    .map((p) => (p.copies > 1 ? { ...p, workCopies: copiesOf(p.dir) } : p));
 }
 
 // AI 認證：agents/<id>.yaml 的 auth_check。run(argv, timeoutMs) → { code, stdout, error }

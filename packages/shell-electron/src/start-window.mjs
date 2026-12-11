@@ -50,9 +50,11 @@ export async function runStartScreen({ home, specsDir, botId = null, hidden = fa
   const savePrefs = () => { try { fs.writeFileSync(prefsFile, JSON.stringify({ ...readPrefs(), bot: st.botId }, null, 2)); } catch { /* 記不住只是下次要重選 */ } };
   // 「直接看示範」產生簡報一律用模擬 AI（固定範本、馬上好、不花錢）；進簡報後的助手用上面選的 AI
   const simDef = Object.values(config.agents ?? {}).find((a) => a.simulated && a.adapter === 'acp') ?? null;
+  // 工作副本的 AI 設定換成顯示名稱（沒有 AI＝不啟用）
+  const namedProjects = () => listProjects(root).map((p) => (p.workCopies ? { ...p, workCopies: p.workCopies.map((c) => ({ ...c, agentDisplay: c.agent ? config.agents?.[c.agent]?.display ?? c.agent : 'AI 不啟用' })) } : p));
 
   const st = {
-    seq: 0, projects: listProjects(root), dir: path.join(home, 'MeetingWithAI-demo'), topic: DEMO_TOPIC, pages: DEMO_PAGES.default,
+    seq: 0, projects: namedProjects(), dir: path.join(home, 'MeetingWithAI-demo'), topic: DEMO_TOPIC, pages: DEMO_PAGES.default,
     auth: { state: 'checking', message: '檢查中…' }, setup: { open: false, checks: null, cmd: null, terminal: null, verifying: false, result: null }, busy: false, progress: '', error: null, bots: choices, botId: bot?.id ?? (botId && botId !== OFF ? botId : OFF),
   };
   const win = new BrowserWindow({
@@ -138,6 +140,8 @@ export async function runStartScreen({ home, specsDir, botId = null, hidden = fa
     if (action === 'setup.verify') { verifySetup(); return; }
     if (action === 'bot.select') { if (data === OFF || config.bots?.[data]) { selectBot(data); st.botId = data; st.error = null; checkNow(); } return; }
     if (action === 'open.project') { const p = st.projects[data?.index]; if (p?.exists) pick(p.deckPath, 'project'); return; }
+    // 選某一份工作副本（E18）：接回那一份；AI 設定跟著那一份（會議建立時就固定）
+    if (action === 'open.copy') { const p = st.projects[data?.index]; if (p?.exists && p.workCopies?.some((c) => c.id === data?.copy)) pick(p.deckPath, 'copy', { meeting: data.copy }); return; }
     if (action === 'open.file') {
       if (smoke) return; // 冒煙測試用步驟裡的路徑（open_file）
       const r = await dialog.showOpenDialog(win, { title: '開啟簡報', properties: ['openFile'], filters: [{ name: '簡報（HTML、PDF）', extensions: ['html', 'htm', 'pdf'] }] });
@@ -204,6 +208,13 @@ async function runStartSmoke({ win, st, smokeStart, log, pick, finish }) {
       if (s.demo.expect_error) { await until(() => Boolean(st.error), '產生失敗的訊息', 60000); log.push({ step: 'demo_error', ...(await snap()) }); }
       else return; // 成功時由 generate 呼叫 pick 結束
     } else if (s.project !== undefined) { await js(`document.querySelector('[data-project="${s.project}"]').click()`); return; }
+    // copy＝{ project, copy }：點份數標籤展開，再點那一份
+    else if (s.copy) {
+      await js(`document.querySelector('[data-project="${s.copy.project}"] .copies').click()`);
+      log.push({ step: 'copies', rows: await js(`[...document.querySelectorAll('[data-copies="${s.copy.project}"] button')].map((b) => ({ id: b.dataset.copy, text: b.innerText }))`) });
+      await js(`document.querySelector('[data-copies="${s.copy.project}"] [data-copy="${s.copy.copy}"]').click()`);
+      return;
+    }
     else if (s.file) { pick(s.file, 'file'); return; }
     else if (s.quit) { finish(null); return; }
   }

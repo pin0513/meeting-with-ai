@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAcpAdapter, createToolsOpener, spawnAgentProcess } from '../../engine/src/index.mjs';
-import { RECENT_LIMIT, buildGenPrompt, checkAuth, generateDemoContent, listProjects, parseDeckJson, renderDeck, renderTranscript, writeDemoProject } from '../src/start-kit.mjs';
+import { RECENT_LIMIT, buildGenPrompt, checkAuth, deckTitle, generateDemoContent, listProjects, parseDeckJson, renderDeck, renderTranscript, writeDemoProject } from '../src/start-kit.mjs';
 import { openWorkspace, recordMapping } from '../src/workspace.mjs';
 import crypto from 'node:crypto';
 import { parseTranscript } from '../../core/src/transcript.mjs';
@@ -101,4 +101,10 @@ test('最近的專案最多 50 份；來源檔在上次之後變了要標出來�
   assert.equal(RECENT_LIMIT, 50);
   assert.equal(listProjects(root).length, 50);
   fs.rmSync(t, { recursive: true, force: true });
+});
+
+test('沒存標題的專案用檔名當標題；檔名是 index 才用資料夾名稱（之前一律用資料夾名稱，下載的檔都叫「Downloads」）', () => {
+  assert.equal(deckTitle(path.join('h', 'Downloads', 'AI 開發七個核心概念 (1).html')), 'AI 開發七個核心概念 (1)');
+  assert.equal(deckTitle(path.join('h', 'MeetingWithAI-demo', 'index.html')), 'MeetingWithAI-demo');
+  assert.equal(deckTitle(path.join('h', 'x', 'review.pdf')), 'review');
 });

@@ -41,7 +41,9 @@ select { width: auto; }
 #project-filter { width: 100%; margin: 0 0 6px; padding: 6px 8px; box-sizing: border-box; }
 #projects .drift { font-size: 12px; padding: 1px 6px; border-radius: 999px; background: #e8742a; color: #fff; }
 #projects .drift.both { background: #c0392b; }
-#projects .copies { font-size: 12px; padding: 1px 6px; border-radius: 999px; background: #6b5bd2; color: #fff; }
+#projects .copies { font-size: 12px; padding: 1px 6px; border-radius: 999px; background: #6b5bd2; color: #fff; cursor: pointer; }
+#projects .copy-list { list-style: none; margin: 4px 0 2px 16px; padding: 0; display: grid; gap: 4px; }
+#projects .copy-list button { font-size: 12px; padding: 4px 8px; }
 
 /* AI 助手設定精靈（docs/17） */
 #setup[hidden] { display: none; }

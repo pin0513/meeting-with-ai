@@ -13,6 +13,7 @@ $('btn-setup-close').onclick = () => send('setup.close');
 $('ai-bot').onchange = (e) => send('bot.select', e.target.value);
 $('btn-gen').onclick = () => send('demo.generate', { topic: $('demo-topic').value.trim(), pages: Number($('demo-pages').value) });
 let inited = false;
+const openCopies = new Set(); // 展開了「選工作副本」的專案（清單位置）
 window.mwai.onState((s) => { window.__lastStart = s; render(s); });
 function render(s) {
   if (!inited) { $('demo-topic').value = s.topic; $('demo-pages').value = String(s.pages); inited = true; }
@@ -36,7 +37,12 @@ function render(s) {
     b.dataset.project = String(i);
     b.disabled = !p.exists;
     b.append(p.title);
-    if (p.copies > 1) { const c = document.createElement('span'); c.className = 'copies'; c.textContent = `${p.copies} 份工作副本`; c.title = '同一份來源檔有多份工作副本，各有自己的筆記與修改；開啟時接回最近一份'; b.append(' ', c); }
+    if (p.copies > 1) {
+      const c = document.createElement('span'); c.className = 'copies'; c.textContent = `${p.copies} 份工作副本 ${openCopies.has(i) ? '▴' : '▾'}`;
+      c.title = '同一份來源檔有多份工作副本，各有自己的筆記與修改。按名稱接回最近一份；按這裡選要接回哪一份';
+      c.onclick = (e) => { e.stopPropagation(); if (openCopies.has(i)) openCopies.delete(i); else openCopies.add(i); render(window.__lastStart); };
+      b.append(' ', c);
+    }
     if (p.sot_state === 'backup') { const w = document.createElement('span'); w.className = 'drift sot'; w.textContent = '用備份'; w.title = '原檔找不到：開啟時先在原處附近找搬家的原檔，找不到就用工作目錄裡的備份'; b.append(' ', w); }
     if (p.drift) { const w = document.createElement('span'); w.className = `drift ${p.drift}`; w.textContent = p.drift === 'both' ? '雙向偏離' : '來源檔已更新'; w.title = p.drift === 'both' ? '來源檔在上次之後變了，工作副本也有修改：開啟後先對版' : '來源檔在上次之後變了：開啟後先對版'; b.append(' ', w); }
     const sub = document.createElement('span');
@@ -45,6 +51,16 @@ function render(s) {
     b.append(sub);
     b.onclick = () => send('open.project', { index: i });
     li.append(b);
+    if (openCopies.has(i) && p.workCopies) {
+      const ul = document.createElement('ul'); ul.className = 'copy-list'; ul.dataset.copies = String(i);
+      p.workCopies.forEach((w, k) => {
+        const cb = document.createElement('button'); cb.dataset.copy = w.id; cb.disabled = !p.exists;
+        cb.textContent = `${w.created ? `建立 ${w.created}｜` : ''}最後使用 ${w.label}${k === 0 ? '（最近）' : ''}｜${w.agentDisplay}｜筆記 ${w.notes} 則｜修改 ${w.edits} 次`;
+        cb.onclick = () => send('open.copy', { index: i, copy: w.id });
+        const row = document.createElement('li'); row.append(cb); ul.append(row);
+      });
+      li.append(ul);
+    }
     list.append(li);
   });
   const a = s.auth;

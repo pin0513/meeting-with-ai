@@ -61,5 +61,29 @@ test('同一份來源檔重開：接回上一份、開新的一份會提醒份�
     assert.deepEqual(reloc.map((f) => f.data.reason), ['moved']);
     assert.equal(listProjects(path.join(home, 'MeetingWithAI')).length, 1, '沒有另開一個工作目錄');
     assert.equal(listProjects(path.join(home, 'MeetingWithAI'))[0].deckPath, moved);
+    // 選某一份工作副本（E18）：開始畫面展開各份（時間、AI 設定、筆記數、修改數）→ 選最舊、有筆記的那份 → 接回它，AI 設定跟著它（示範 AI）
+    const [p2] = listProjects(path.join(home, 'MeetingWithAI'));
+    assert.deepEqual(p2.workCopies.map((w) => [w.id, w.agent, w.notes]), [[path.basename(e.dir), null, 0], [path.basename(c.dir), 'acp-demo', 0], [path.basename(a.dir), 'acp-demo', 1]]);
+    const startFile = path.join(tmp, 'pick.start.json');
+    fs.writeFileSync(startFile, JSON.stringify([{ copy: { project: 0, copy: path.basename(a.dir) } }]));
+    const pickOut = path.join(tmp, 'pick.json');
+    fs.writeFileSync(path.join(tmp, 'pick.steps.json'), JSON.stringify([{ meeting: 'look' }, { ai_ask: '這頁在講什麼？' }]));
+    const env = { ...process.env, MWAI_DEMO_AGENT_DELAY_MS: '0' };
+    delete env.ELECTRON_RUN_AS_NODE;
+    const pr = spawnSync(path.join(ROOT, 'node_modules/.bin/electron'), [path.join(ROOT, 'packages/shell-electron/main.mjs'), '--smoke', pickOut, '--smoke-plan', 'steps',
+      '--smoke-steps', path.join(tmp, 'pick.steps.json'), '--smoke-start', startFile, '--home', home, '--hidden', '--voice', 'off', '--stt', 'off'], { env, encoding: 'utf8', timeout: 120000 });
+    assert.ok(fs.existsSync(pickOut), pr.stderr + pr.stdout);
+    const picked = JSON.parse(fs.readFileSync(pickOut, 'utf8'));
+    assert.equal(picked.ok, true, picked.error);
+    const rows = JSON.parse(fs.readFileSync(`${pickOut}.start.json`, 'utf8')).log.find((x) => x.step === 'copies').rows;
+    assert.equal(rows.length, 3, '展開後列出 3 份');
+    assert.match(rows[0].text, /^建立 [0-9]+\/[0-9]+ [0-9]{2}:[0-9]{2}｜最後使用 .+（最近）｜AI 不啟用｜筆記 0 則｜修改 0 次$/);
+    assert.match(rows[2].text, /筆記 1 則/);
+    const pm = picked.steps.find((x) => x.step === 'meeting');
+    assert.equal(pm.dir, a.dir, '接回選的那一份，不是最近一份');
+    assert.deepEqual(pm.notes, ['第一次的筆記']);
+    assert.match(pm.message, /接回你選的那一份/);
+    assert.equal(picked.steps.find((x) => x.step === 'ai')?.stop, 'end', 'AI 設定跟著那一份（示範 AI），問得到');
+    assert.equal(listProjects(path.join(home, 'MeetingWithAI'))[0].copies, 3, '沒有多開一份');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
