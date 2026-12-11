@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A10 設定檔地圖</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #0B0C0E; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 32px; border-bottom: 1px solid #23272D">
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 360px">
+      <span style="font-size: 12px; color: #A7AEB8; letter-spacing: .08em">MeetingWithAI · 設定</span>
+      <span style="font-size: 18px; font-weight: 700">設定檔地圖</span>
+    </div>
+    <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">驗證全部</button>
+    <a href="Main.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 14px; border: 1px solid #3A4049; border-radius: 8px; text-decoration: none">回到會議準備</a>
+  </header>
+
+  <main style="padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px">
+
+    <div style="display: flex; flex-wrap: wrap; gap: 12px 32px; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 16px 20px">
+      <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 300px; min-width: 0">
+        <span style="font-size: 12px; color: #A7AEB8">全域設定目錄，由環境變數 MWAI_HOME 指定</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">{configDir}</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 300px; min-width: 0">
+        <span style="font-size: 12px; color: #A7AEB8">這場會議的目錄，整個資料夾可以搬到別台電腦</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">{meetingDir}</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; flex: 1 1 300px; min-width: 0">
+        <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #5BD38C; flex: none"></span>
+        <span>這裡列出的檔案，就是 app 實際讀取的全部檔案</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+      <section aria-label="檔案清單" style="flex: 999 1 560px; min-width: 0; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; overflow-x: auto">
+        <div style="min-width: 720px">
+          <div style="display: grid; grid-template-columns: 1.5fr 2fr .7fr .7fr 1fr; gap: 12px; padding: 12px 20px; font-size: 12px; color: #A7AEB8; letter-spacing: .04em; border-bottom: 1px solid #2A2F36">
+            <span>檔案</span><span>決定什麼</span><span>層級</span><span>驗證</span><span>這場會議的覆寫</span>
+          </div>
+          <sc-for list="{{ rows }}" as="row" hint-placeholder-count="12">
+            <sc-if value="{{ row.sel }}" hint-placeholder-val="{{ false }}">
+              <button type="button" aria-pressed="true" style="width: 100%; display: grid; grid-template-columns: 1.5fr 2fr .7fr .7fr 1fr; gap: 12px; padding: 12px 20px; min-height: 48px; align-items: center; text-align: left; background: #2A2110; border: 0; border-left: 3px solid #F5A524; border-bottom: 1px solid #23272D; color: #ECEEF0; cursor: pointer">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">{{ row.file }}</span>
+                <span>{{ row.what }}</span>
+                <span>{{ row.layer }}</span>
+                <span style="color: #7BE3A6">通過</span>
+                <span style="color: #FFC966">{{ row.ovr }}</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{ row.plain }}" hint-placeholder-val="{{ true }}">
+              <button type="button" aria-pressed="false" style="width: 100%; display: grid; grid-template-columns: 1.5fr 2fr .7fr .7fr 1fr; gap: 12px; padding: 12px 20px; min-height: 48px; align-items: center; text-align: left; background: transparent; border: 0; border-left: 3px solid transparent; border-bottom: 1px solid #23272D; color: #ECEEF0; cursor: pointer">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">{{ row.file }}</span>
+                <span style="color: #C9CED6">{{ row.what }}</span>
+                <span style="color: #C9CED6">{{ row.layer }}</span>
+                <span style="color: #7BE3A6">通過</span>
+                <span style="color: #C9CED6">{{ row.ovr }}</span>
+              </button>
+            </sc-if>
+          </sc-for>
+        </div>
+      </section>
+
+      <aside aria-label="檔案內容" style="flex: 1 1 400px; min-width: 0; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700; font-family: 'JetBrains Mono', monospace">quick-actions.yaml</h2>
+          <div style="font-size: 13px; color: #A7AEB8; margin-top: 4px">快捷按鈕。目前生效 4 個，其中 1 個被這場會議覆寫。</div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; padding: 10px 12px; background: #0F1113; border: 1px solid #2E333A; border-radius: 8px">
+            <span style="font-weight: 700">?</span><span style="color: #C9CED6">送給即時問答</span><span style="font-size: 12px; color: #A7AEB8">全域</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; padding: 10px 12px; background: #0F1113; border: 1px solid #2E333A; border-radius: 8px">
+            <span style="font-weight: 700">!</span><span style="color: #C9CED6">送給會議記錄</span><span style="font-size: 12px; color: #A7AEB8">全域</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; padding: 10px 12px; background: #2A2110; border: 1px solid #F5A524; border-radius: 8px">
+            <span style="font-weight: 700">why</span><span>送給即時問答，範本已改寫</span><span style="font-size: 12px; color: #FFC966">會議覆寫</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; align-items: center; padding: 10px 12px; background: #0F1113; border: 1px solid #2E333A; border-radius: 8px">
+            <span style="font-weight: 700">how to better</span><span style="color: #C9CED6">送給修改</span><span style="font-size: 12px; color: #A7AEB8">全域</span>
+          </div>
+        </div>
+
+        <p style="margin: 0; font-size: 13px; color: #A7AEB8">每個按鈕可以設定：標籤、快捷鍵、送給哪個角色、prompt 範本。範本可以帶入選取的文字、頁標題、你當下打的訊息。</p>
+        <p style="margin: 0; font-size: 13px; color: #A7AEB8">存檔後立刻驗證。內容不合法時，這個檔退回上一層的值，並指出錯在哪一行。</p>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" style="height: 44px; padding: 0 16px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">用編輯器打開</button>
+          <button type="button" style="height: 44px; padding: 0 16px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">在 Finder 顯示</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const data = [
+['app.yaml', '外觀、會議根目錄、AI 修改的把關方式', '全域', '無'],
+['hotkeys.yaml', '快捷鍵', '全域', '無'],
+['quick-actions.yaml', '快捷按鈕與 prompt 範本', '全域', '有 1 項'],
+['anchors.yaml', '定位點的權重與門檻', '全域', '無'],
+['deck-profiles/（7 個檔）', '怎麼辨識投影片的頁、標題、翻頁方式', '全域', '無'],
+['roles/（3 個檔）', '每個 AI 角色的職責與會收到哪些事件', '全域', '有 1 項'],
+['agents/（4 個檔）', '各 AI 環境怎麼啟動、檢查、安裝', '全域', '無'],
+['extensions.yaml', '啟用哪些擴充、執行順序', '全域', '無'],
+['env.darwin.yaml', '這台 Mac 的路徑與修飾鍵', '平台', '無'],
+['meeting.yaml', '這場會議的來源、與會者、角色', '會議', '不適用'],
+['MEETING.md', '給 AI 的會議 context', '會議', '不適用'],
+['overrides/（2 個檔）', '這場會議對全域設定的覆寫', '會議', '不適用']
+];
+const rows = data.map((r) => {
+const sel = r[0] === 'quick-actions.yaml';
+return { file: r[0], what: r[1], layer: r[2], ovr: r[3], sel: sel, plain: !sel };
+});
+return { rows: rows };
+}
+}
+</script>
+</body>
+</html>

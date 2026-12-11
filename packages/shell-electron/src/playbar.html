@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>播放工具列</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; font: 14px/1.2 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  #bar { display: flex; gap: 6px; align-items: center; padding: 7px 9px; border-radius: 999px; background: rgba(20, 22, 26, .82); color: #fff; opacity: .35; transition: opacity .25s; width: max-content; margin-left: auto; }
+  body:hover #bar, #bar.on { opacity: 1; }
+  button { font: inherit; color: #fff; background: rgba(255, 255, 255, .12); border: 0; border-radius: 999px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: rgba(255, 255, 255, .25); }
+  button.active { background: #e8742a; }
+  #btn-play-drift { background: #c0392b; }
+  #btn-play-drift[hidden] { display: none; }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  kbd { font: 11px/1 -apple-system, sans-serif; opacity: .7; margin-left: 4px; }
+  #level { min-width: 34px; text-align: center; opacity: .85; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <button id="btn-play-drift" title="來源檔已更新：結束播放、看對版預演" hidden>⚠ 來源檔已更新</button>
+    <button id="btn-play-exit" title="結束播放，回到原本的畫面（⌘⇧2）">結束播放<kbd>⌘⇧2</kbd></button>
+    <button id="btn-play-magnify" title="放大鏡：滑鼠移到哪裡就放大哪裡（⌘⇧M）">放大鏡<kbd>⌘⇧M</kbd></button>
+    <button id="btn-play-out" title="縮小倍率（⌘−）">−</button>
+    <span id="level">1×</span>
+    <button id="btn-play-in" title="加大倍率（⌘=）">＋</button>
+    <button id="btn-play-avatar" title="顯示或隱藏 AI 頭像（⌘⇧I）">AI 頭像</button>
+  </div>
+  <script src="playbar.js"></script>
+</body>
+</html>

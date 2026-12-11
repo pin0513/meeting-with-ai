@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "extensions.yaml",
+  "description": "啟用的擴充與順序。擴充有四種：middleware（攔截 intent，可改寫或拒絕）、reactor（訂閱 fact）、projection（新的讀模型）、contribution（純資料，不含程式）。middleware 依這個檔案的順序執行。內建功能也用同一套機制，所以同樣列在這裡。",
+  "type": "object",
+  "required": ["schema", "defaults", "extensions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.config.extensions/1" },
+    "defaults": {
+      "type": "object",
+      "required": ["budget_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "budget_ms": { "description": "middleware 的時間預算。超過或丟出例外就跳過並記 ext.fault；標 guard: true 的改為拒絕該 intent。", "type": "integer", "minimum": 1 }
+      }
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "source", "enabled"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$" },
+          "kind": { "enum": ["middleware", "reactor", "projection", "contribution"] },
+          "source": {
+            "description": "builtin 表示隨 app 發佈；其餘是擴充的路徑（相對於設定目錄，或以變數開頭）。",
+            "$ref": "../common.schema.json#/$defs/portable_path"
+          },
+          "enabled": { "type": "boolean" },
+          "on": {
+            "description": "middleware：攔截哪些 intent；reactor：訂閱哪些 fact。可用以 .* 結尾的前綴寫法。",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[a-z][a-z_]*(\\.[a-z][a-z_]*)*(\\.\\*)?$" },
+            "uniqueItems": true
+          },
+          "guard": { "description": "只用於 middleware。true 表示逾時或例外時拒絕該 intent，而不是跳過。不得用在安全類 intent 上。", "type": "boolean" },
+          "budget_ms": { "type": "integer", "minimum": 1 },
+          "about": { "type": "string" }
+        },
+        "allOf": [
+          {
+            "if": { "required": ["guard"] },
+            "then": { "properties": { "kind": { "const": "middleware" } } }
+          },
+          {
+            "if": { "properties": { "kind": { "enum": ["middleware", "reactor"] } } },
+            "then": { "required": ["on"] }
+          }
+        ]
+      }
+    }
+  }
+}

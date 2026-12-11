@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../schemas/config/deck-profile.schema.json
+# long-scroll：沒有分頁的長文件，以 main 內的 h1、h2 分節。定位點的 scope 用 section（標題路徑），不用 slide。
+# TODO-VERIFY: detect 尚未對已盤點的長文件回測。
+schema: mwai.config.deck-profile/1
+id: long-scroll
+display: 長文件（依標題分節）
+priority: 20
+
+detect:
+  all:
+    - { selector: "main h1, main h2", min: 2 }
+  none:
+    - { selector: ".slide" }
+    - { selector: "svg[data-marpit-svg]" }
+
+slide_selector: null
+sections:
+  root: main
+  heading_selectors: ["h1", "h2"]
+title_selectors: ["h1", "h2"]
+
+nav:
+  kind: scroll-into-view
+  block: start
+  behavior: instant
+
+volatile:
+  classes: []
+  style_props: []
+
+stable_attrs: [id, "data-*", name, href, src, alt, aria-label]
+positional_id_patterns: []

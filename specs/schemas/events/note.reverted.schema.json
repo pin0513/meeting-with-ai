@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "note.reverted 的 data",
+  "description": "筆記還原到較早的版本。還原本身產生一個新版本，不刪除歷史。",
+  "type": "object",
+  "required": [
+    "version",
+    "to_version",
+    "body"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "還原後的新版本號。",
+      "type": "integer",
+      "minimum": 2
+    },
+    "to_version": {
+      "description": "內容取自哪個版本。",
+      "type": "integer",
+      "minimum": 1
+    },
+    "body": {
+      "$ref": "../common.schema.json#/$defs/content"
+    }
+  }
+}

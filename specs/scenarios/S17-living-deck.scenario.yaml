@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s17-living-deck
+title: 活的投影片：AI 回答答案在哪一頁，人點連結跳過去
+summary: 小芳問了一個答案在別頁的問題。AI 用搜尋找到那一頁，送出帶出處的回答；引擎核對出處之後畫面才把它變成連結，Paul 點了才翻頁，AI 自己不翻頁。接著驗證三種狀態的外觀、核對不到的出處不會變成連結，以及回答文字裡的網址不會變成連結。
+covers:
+  invariants: [I15]
+  requirements: [R26]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  xiaofang: { display: 小芳, role: PM }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  # 卡帶依序回應五次提問：答案在第 7 頁、前提有錯、出處的原文不在那一頁、投影片裡沒有、回答裡夾帶網址。
+  agent: { adapter: mock, cassette: cassettes/s17.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 17 }
+  meeting: { phase: live, slide: 1 }
+steps:
+  - id: ask
+    say: 目前在第 1 頁。小芳問逾期最久的那一張工單拖了幾天，答案在第 7 頁。
+    as: xiaofang
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 逾期最久的那一張工單拖了幾天？
+      submit: true
+    expect:
+      - fact: { type: ai.asked, where: { "data.target_role": responder } }
+      - fact: { type: ai.tool.called, where: { "data.tool": deck_search, "data.ok": true } }
+      - fact:
+          type: ai.answered
+          where:
+            "data.status": found
+            "data.refs.0.kind": slide
+            "data.refs.0.slide.index": 7
+            "data.refs.0.verified": true
+      - fact: { type: deck.navigated, absent: true }
+      - ui: { widget: ai_window, part: answer_ref, item: 0, link: true, text: { contains: 第 7 頁 } }
+      - invariant: { id: I15 }
+
+  - id: click_ref
+    say: Paul 點了回答裡的連結。這時才翻到第 7 頁，被引用的那一句被高亮，並出現「回到剛才那一頁」。
+    via: ui
+    do: { ui: click, target: { widget: ai_window, part: answer_ref, item: 0 } }
+    expect:
+      - fact:
+          type: deck.navigated
+          where:
+            "data.from": 1
+            "data.to": 7
+            "data.from_ref.index": 0
+            "data.from_ref.answered_seq": { exists: true }
+            "actor.kind": human
+      - ui: { widget: deck, part: ref_highlight, visible: true }
+      - ui: { widget: assistant, part: back_to_previous, visible: true }
+
+  - id: back
+    say: 看完之後 Paul 按「回到剛才那一頁」。
+    via: ui
+    do: { ui: click, target: { widget: assistant, part: back_to_previous } }
+    expect:
+      - fact: { type: deck.navigated, where: { "data.from": 7, "data.to": 1 } }
+      - ui: { widget: deck, part: ref_highlight, visible: false }
+
+  - id: ask_near
+    say: 小芳把負責人說錯了。AI 找到她指的那張工單，先說明哪裡不一致，狀態是「只有相近的內容」，連結照樣可以點。
+    as: xiaofang
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 阿哲負責的那張逾期最久的工單，現在處理到哪裡？
+      submit: true
+    expect:
+      - fact: { type: ai.answered, where: { "data.status": near, "data.refs.0.verified": true } }
+      - ui: { widget: ai_window, part: answer_status, text: { contains: 只有相近的內容 } }
+      - ui: { widget: ai_window, part: answer_ref, item: 0, link: true }
+
+  - id: ask_unverified
+    say: 這一次 AI 引用的原文不在它說的那一頁。引擎核對不到，畫面標成「未核對」，不變成連結。
+    as: xiaofang
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 上週新增了幾張工單？
+      submit: true
+    expect:
+      - fact: { type: ai.answered, where: { "data.refs.0.verified": false } }
+      - ui: { widget: ai_window, part: answer_ref, item: 0, link: false, text: { contains: 未核對 } }
+      - invariant: { id: I15 }
+
+  - id: ask_absent
+    say: 投影片裡沒有的事，AI 回答沒有，不附出處。
+    as: xiaofang
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 海外分公司這一季的營收是多少？
+      submit: true
+    expect:
+      - fact: { type: ai.answered, where: { "data.status": not_found, "data.refs": { length: 0 } } }
+      - ui: { widget: ai_window, part: answer_status, text: { contains: 投影片裡沒有 } }
+
+  - id: ask_with_url
+    say: 卡帶在回答的文字裡夾了一個網址。回答的文字不會被當成連結，可以點的只有通過核對的出處。
+    as: xiaofang
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 這份週報的資料來源是哪裡？
+      submit: true
+    expect:
+      - fact: { type: ai.answered, where: { "data.status": found } }
+      - ui: { widget: ai_window, part: answer, link: false }
+      - invariant: { id: I15 }

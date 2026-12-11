@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "人工檢查表的 frontmatter",
+  "description": "scenarios/manual-checklist.md 的 frontmatter。列出劇情腳本涵蓋不到、必須由人檢查的項目，以及每一項對應的需求編號。內文必須為每個項目各有一個以項目 id 開頭的二級標題（例如「## M01 …」），寫明步驟與通過條件。",
+  "type": "object",
+  "required": ["schema", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.manual-checklist/1" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "requirements", "why_manual"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^M[0-9]{2}$" },
+          "title": { "type": "string", "minLength": 1 },
+          "requirements": {
+            "type": "array",
+            "items": { "$ref": "requirement-catalog.schema.json#/$defs/requirement_id" },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "why_manual": { "description": "為什麼劇情腳本驗證不了這一項。", "type": "string", "minLength": 1 },
+          "platforms": {
+            "description": "要在哪些平台各做一次；省略表示只在目前支援的平台做。",
+            "type": "array",
+            "items": { "enum": ["darwin", "win32"] },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "卡帶（cassette）的一行",
+  "description": "mock adapter 重播用的錄音檔，NDJSON 格式，本 schema 驗證其中一行。第一行必須是 header；之後每一輪回應由一筆 input（比對條件）與一筆以上的 output（重播內容）組成。header 記錄的工具定義 hash 與目前的 tool-surface.json 不同時，執行器以「需要重錄」失敗。",
+  "oneOf": [{ "$ref": "#/$defs/header" }, { "$ref": "#/$defs/input" }, { "$ref": "#/$defs/output" }],
+  "$defs": {
+    "header": {
+      "type": "object",
+      "required": ["kind", "schema", "adapter", "cli", "tool_surface_sha256", "recorded_at"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "header" },
+        "schema": { "const": "mwai.cassette/1" },
+        "adapter": { "description": "錄製時使用的 adapter。", "enum": ["claude-managed", "mcp-bridge", "mock", "acp"] },
+        "cli": {
+          "description": "錄製時的 CLI 名稱與版本；手寫的卡帶填 name: handwritten、version: null。",
+          "type": "object",
+          "required": ["name", "version"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "version": { "type": ["string", "null"] }
+          }
+        },
+        "tool_surface_sha256": { "$ref": "common.schema.json#/$defs/sha256" },
+        "recorded_at": { "type": "string", "format": "date-time" },
+        "scenario": { "description": "這捲卡帶所屬的劇情腳本 id。", "type": "string" }
+      }
+    },
+    "input": {
+      "description": "一輪回應的觸發條件。mock adapter 收到相符的輸入時，依序重播同一個 turn 的 output。",
+      "type": "object",
+      "required": ["kind", "turn", "match"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "input" },
+        "turn": { "type": "integer", "minimum": 1 },
+        "match": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "trigger": { "description": "觸發這一輪的 intent 或 fact 型別，例如 agent.kickoff、ai.asked。", "$ref": "common.schema.json#/$defs/event_type" },
+            "role": { "type": "string" },
+            "quick_action": { "type": "string" },
+            "text_contains": { "type": "string" }
+          }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["kind", "turn", "at_ms", "event"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "output" },
+        "turn": { "type": "integer", "minimum": 1 },
+        "at_ms": { "description": "相對於這一輪開始的時間位移。", "type": "integer", "minimum": 0 },
+        "event": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["type", "text"],
+              "additionalProperties": false,
+              "properties": { "type": { "const": "delta" }, "text": { "type": "string" } }
+            },
+            {
+              "type": "object",
+              "required": ["type", "tool", "args"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "const": "tool_call" },
+                "tool": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                "args": { "description": "值為 \"$head\" 的 base_seq 由 mock adapter 代換成當下的 seq。", "type": "object" }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["type", "stop"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "const": "completed" },
+                "stop": { "enum": ["end", "cancelled", "error", "max_turns"] }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "事件封包（fact）",
+  "description": "events.ndjson 的每一行。只有 fact 會落地；intent 與 signal 不寫入記錄檔。data 的形狀依 type 另由 events/<type>.schema.json 定義。",
+  "type": "object",
+  "required": ["v", "seq", "id", "type", "schema", "kind", "ts", "mono", "meeting", "phase", "actor", "cause", "subject", "data", "sum"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "description": "封包格式版本。", "const": 1 },
+    "seq": { "description": "記錄檔內的序號，從 1 起連續。", "type": "integer", "minimum": 1 },
+    "id": { "$ref": "common.schema.json#/$defs/ulid" },
+    "type": { "$ref": "common.schema.json#/$defs/event_type" },
+    "schema": {
+      "description": "data 的 schema 名稱與版本，格式為 <type>@<版本>，例如 rev.applied@1。",
+      "type": "string",
+      "pattern": "^[a-z][a-z_]*(\\.[a-z][a-z_]*)+@[1-9][0-9]*$"
+    },
+    "kind": { "const": "fact" },
+    "ts": { "description": "寫入時間（RFC 3339）。", "type": "string", "format": "date-time" },
+    "mono": { "description": "會議開始後經過的毫秒數（單調遞增時鐘）。", "type": "integer", "minimum": 0 },
+    "meeting": {
+      "description": "會議識別字，等於會議目錄名稱（YYYYMMDD-HHmm-slug）。",
+      "type": "string",
+      "pattern": "^[0-9]{8}-[0-9]{4}-[a-z0-9][a-z0-9-]*$"
+    },
+    "phase": {
+      "description": "這筆 fact 寫入後的會議階段。meeting.phase.changed 這筆記的是變更後的階段。",
+      "$ref": "common.schema.json#/$defs/phase"
+    },
+    "actor": {
+      "type": "object",
+      "required": ["kind", "id", "display", "via"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "$ref": "common.schema.json#/$defs/actor_kind" },
+        "id": {
+          "description": "human：meeting.yaml 的與會者 id；agent：meeting.yaml 的 agents[].id；engine：固定為 engine；scenario：劇情腳本 id。",
+          "type": "string",
+          "minLength": 1
+        },
+        "display": { "type": "string", "minLength": 1 },
+        "via": { "$ref": "common.schema.json#/$defs/actor_via" },
+        "on_behalf_of": {
+          "description": "單一操作者代其他與會者記錄時，填實際提出者的與會者 id。",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "$comment": "actor.kind 為 engine 時 via 必須是 internal；其他 kind 不得使用 internal。",
+      "if": { "required": ["kind"], "properties": { "kind": { "const": "engine" } } },
+      "then": { "properties": { "via": { "const": "internal" } } },
+      "else": { "properties": { "via": { "not": { "const": "internal" } } } }
+    },
+    "cause": {
+      "type": "object",
+      "required": ["intent"],
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "description": "產生這筆 fact 的 intent 的 id。引擎自行產生、沒有對應 intent 的 fact（例如 log.opened、engine.started）填 null。",
+          "oneOf": [{ "$ref": "common.schema.json#/$defs/ulid" }, { "type": "null" }]
+        },
+        "parent": { "description": "直接導致這筆 fact 的上一筆 fact 的 id。", "$ref": "common.schema.json#/$defs/ulid" },
+        "corr": { "description": "關聯識別字，把同一次操作引發的多筆 fact 串在一起。", "type": "string", "minLength": 1 }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "deck_rev": { "description": "來源快照版次（source/deck.r<N>.html 的 N）。", "type": "integer", "minimum": 1 },
+        "slide": { "$ref": "common.schema.json#/$defs/slide_ref" },
+        "anchor": { "$ref": "common.schema.json#/$defs/anchor_id" },
+        "note": { "$ref": "common.schema.json#/$defs/note_id" },
+        "rev": { "$ref": "common.schema.json#/$defs/rev_id" }
+      }
+    },
+    "batch": {
+      "description": "同一個 intent 產生多筆 fact 時，標出這是第 i 筆、共 n 筆。",
+      "type": "object",
+      "required": ["i", "n"],
+      "additionalProperties": false,
+      "properties": {
+        "i": { "type": "integer", "minimum": 1 },
+        "n": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "data": { "type": "object" },
+    "sum": {
+      "description": "雜湊鏈的值（16 個十六進位字元），用來偵測記錄檔中段被改。本 schema 只約束格式。",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    }
+  }
+}

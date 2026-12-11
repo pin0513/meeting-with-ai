@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s11-post-meeting-review
+title: 會後處理：筆記清單、產生給正本的修改 prompt、匯出修補後的 HTML
+summary: 會議結束後，Paul 逐一處理筆記，產生一份可以交給 AI 去修改投影片正本（Markdown）的 prompt，並把會議中修補過的 HTML 匯出。整個過程 app 沒有寫入來源檔，匯出的檔案都在會議目錄內。
+covers:
+  invariants: [I1, I5]
+  requirements: [R10]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  xiaofang: { display: 小芳, role: PM }
+  azhe: { display: 阿哲, role: QA }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 11 }
+  meeting: { phase: live, slide: 1 }
+steps:
+  - id: note_fang
+    say: 會議中小芳提了一點。
+    as: xiaofang
+    do: { intent: note.create, data: { slide: 1, body: 逾期件數要標明含上週延續的 5 件。 } }
+    expect:
+      - fact: { type: note.created, where: { "actor.on_behalf_of": xiaofang } }
+
+  - id: fix_text
+    say: Paul 當場把第 1 頁的文字改掉。
+    do:
+      intent: rev.propose
+      data:
+        summary: 標明逾期件數含上週延續的 5 件
+        note: "$steps.note_fang.note"
+        ops:
+          - { op: set_text, target: { anchor: { $anchor: { slide: 1, text: "逾期 12 件" } } }, before: 逾期 12 件, after: 逾期 12 件（含上週延續 5 件） }
+    expect:
+      - fact: { type: rev.proposed, where: { "data.note": "$steps.note_fang.note" } }
+
+  - id: fix_apply
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.fix_text.rev" } }
+    expect:
+      - fact: { type: rev.applied, where: { "subject.rev": "$steps.fix_text.rev" } }
+
+  - id: note_zhe
+    say: 阿哲也提了一點，會議中來不及處理。
+    as: azhe
+    do: { intent: note.create, data: { slide: 7, body: 測試通過率的分母要寫清楚是否含被略過的案例。 } }
+    expect:
+      - fact: { type: note.created, where: { "actor.on_behalf_of": azhe } }
+
+  - id: wrapup
+    say: 會議進入收尾。
+    do: { intent: meeting.phase.advance, data: { to: wrapup } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.from": live, "data.to": wrapup } }
+
+  - id: review
+    say: 進入會後處理。
+    do: { intent: meeting.phase.advance, data: { to: review } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": review } }
+
+  - id: notes_list
+    say: 會後處理畫面列出全部筆記，以及每一則對應的頁與修改。
+    via: ui
+    do: { ui: click, target: { widget: review, part: notes_tab } }
+    expect:
+      - ui: { widget: review, part: notes_list, count: 2 }
+      - ui: { widget: review, part: notes_list, item: "$steps.note_fang.note", text: { contains: 含上週延續 } }
+
+  - id: resolve_fang
+    say: 小芳那一則已經在會議中改好了，標為已解決。
+    do: { intent: note.set_status, data: { note: "$steps.note_fang.note", status: resolved } }
+    expect:
+      - fact: { type: note.status.changed, where: { "data.from": open, "data.to": resolved } }
+      - state: { path: notes.by_status.open, equals: 1 }
+
+  - id: source_prompt
+    say: 產生一份給正本用的修改 prompt。它列出已套用的修改與尚未解決的筆記，讓 AI 去改產生投影片的 Markdown。
+    do: { engine: export, what: source_prompt, to: "{meetingDir}/export/source-revision.prompt.md" }
+    expect:
+      - file:
+          path: "{meetingDir}/export/source-revision.prompt.md"
+          exists: true
+          contains: [逾期 12 件（含上週延續 5 件）, 測試通過率的分母要寫清楚]
+
+  - id: export_html
+    say: 把會議中修補過的投影片匯出成一個 HTML 檔。來源檔從頭到尾沒有被 app 寫入。
+    do: { engine: export, what: patched_html, to: "{meetingDir}/export/deck.patched.html" }
+    expect:
+      - file: { path: "{meetingDir}/export/deck.patched.html", exists: true, contains: 逾期 12 件（含上週延續 5 件） }
+      - file: { path: "{source}", unchanged: true }
+      - invariant: { id: I1 }
+
+  - id: close
+    say: 結束會議並封存。
+    do: { intent: meeting.close, data: { reason: completed } }
+    expect:
+      - fact: { type: meeting.closed, where: { "data.reason": completed, "data.counts.notes": 2, "data.counts.revisions": 1, "data.counts.pending": 0 } }
+      - fact: { type: meeting.phase.changed, where: { "data.to": archived } }
+      - invariant: { id: I5 }

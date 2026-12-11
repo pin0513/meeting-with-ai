@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "context.added 的 data",
+  "description": "一份會前資料存成會議目錄內的快照。AI 讀的是快照，不是原始檔。",
+  "type": "object",
+  "required": [
+    "source",
+    "kind",
+    "origin",
+    "path",
+    "sha256",
+    "bytes",
+    "type"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "source": {
+      "$ref": "../common.schema.json#/$defs/context_source_id"
+    },
+    "kind": {
+      "enum": [
+        "file",
+        "url"
+      ]
+    },
+    "origin": {
+      "description": "原始位置：可攜路徑或網址。只用來顯示與偵測來源更新。",
+      "type": "string",
+      "minLength": 1
+    },
+    "path": {
+      "description": "快照在會議目錄內的位置，例如 context/c_0001.md。",
+      "$ref": "../common.schema.json#/$defs/portable_path"
+    },
+    "sha256": {
+      "description": "快照內容的雜湊。",
+      "$ref": "../common.schema.json#/$defs/sha256"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "description": "檔案種類。只收 app.yaml 的 context.accept 列出的種類。",
+      "enum": [
+        "md",
+        "txt",
+        "csv",
+        "json",
+        "html"
+      ]
+    },
+    "about": {
+      "description": "MEETING.md 裡對這份資料的說明。",
+      "type": "string"
+    }
+  }
+}

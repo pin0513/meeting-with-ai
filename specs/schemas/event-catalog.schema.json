@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "事件目錄",
+  "description": "event-catalog.json 的形狀。事件目錄是 intent、fact、signal 名稱的唯一清單，劇情腳本、角色定義檔、工具定義都以它為準。",
+  "type": "object",
+  "required": ["schema", "phases", "kinds", "domains", "safety_intents", "intents", "facts", "signals"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.event-catalog/1" },
+    "phases": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/phase" },
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true
+    },
+    "kinds": {
+      "type": "object",
+      "required": ["intent", "fact", "signal"],
+      "additionalProperties": false,
+      "properties": {
+        "intent": { "$ref": "#/$defs/kind" },
+        "fact": { "$ref": "#/$defs/kind" },
+        "signal": { "$ref": "#/$defs/kind" }
+      }
+    },
+    "domains": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z]+$" },
+      "uniqueItems": true
+    },
+    "safety_intents": {
+      "description": "不可被任何擴充拒絕或改寫的 intent；擴充只能觀察。",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/event_type" },
+      "uniqueItems": true
+    },
+    "intents": {
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/event_type" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["domain", "facts"],
+        "additionalProperties": false,
+        "properties": {
+          "domain": { "type": "string" },
+          "facts": {
+            "description": "這個 intent 成功後會寫入的 fact。空陣列表示它不產生自己的 fact。",
+            "type": "array",
+            "items": { "$ref": "common.schema.json#/$defs/event_type" },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/event_type" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["domain", "intent", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "domain": { "type": "string" },
+          "version": {
+            "description": "data 形狀的現行版本。封包的 schema 欄位是 <type>@<version>；形狀定義在 events/<type>.schema.json。",
+            "type": "integer",
+            "minimum": 1
+          },
+          "intent": {
+            "description": "直接對應的 intent；由引擎衍生、沒有直接對應 intent 的 fact 填 null。",
+            "oneOf": [{ "$ref": "common.schema.json#/$defs/event_type" }, { "type": "null" }]
+          }
+        }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/event_type" },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "kind": {
+      "type": "object",
+      "required": ["naming", "interceptable", "persisted"],
+      "additionalProperties": false,
+      "properties": {
+        "naming": { "enum": ["imperative", "past", "free"] },
+        "interceptable": { "type": "boolean" },
+        "persisted": { "type": "boolean" }
+      }
+    }
+  }
+}

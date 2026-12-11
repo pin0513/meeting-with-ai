@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "需求目錄",
+  "description": "requirement-catalog.json 的形狀。需求編號 R01 到 R29 的唯一清單；劇情腳本的 covers.requirements 與人工檢查表都只能引用這裡的編號，設計文件用同一套。",
+  "type": "object",
+  "required": ["schema", "requirements"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.requirement-catalog/1" },
+    "requirements": {
+      "type": "array",
+      "minItems": 29,
+      "maxItems": 29,
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/requirement_id" },
+          "title": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "requirement_id": {
+      "description": "需求編號，R01 到 R29。",
+      "type": "string",
+      "pattern": "^R(0[1-9]|1[0-9]|2[0-9])$"
+    }
+  }
+}

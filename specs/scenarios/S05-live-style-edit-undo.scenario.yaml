@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s05-live-style-edit-undo
+title: 即時改樣式與還原
+summary: Paul 在會議中直接調整一個元素的樣式：拖曳時畫面即時變化但不落地，放開才成為一筆可追蹤的修訂；之後逐筆還原。這份腳本的設定目錄掛了一個會睡 5000 毫秒再丟例外的擴充，用來證明擴充擋不住還原與翻頁。
+covers:
+  invariants: [I2, I14]
+  requirements: [R01, R11, R14]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  # 與 default 相同，另在 extensions.yaml 加入一個攔截 deck.navigate 與 rev.undo、睡 5000 毫秒後丟出例外的 middleware。
+  config: fixtures/config/with-faulty-extension
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 5 }
+  meeting: { phase: live, slide: 3 }
+steps:
+  - id: select
+    say: Paul 點選第 3 頁太小的那個數字。
+    via: ui
+    do: { ui: click, target: { anchor: { slide: 3, text: "逾期 12 件" } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3 } }
+
+  - id: open_style
+    say: 從小助手打開樣式面板。
+    via: ui
+    do: { ui: click, target: { widget: assistant, part: style } }
+    expect:
+      - ui: { widget: style_panel, visible: true }
+      - ui: { widget: style_panel, not_intersecting: "$steps.select.anchor" }
+
+  - id: drag_preview
+    say: 拖曳字級滑桿。畫面跟著變，但還沒放開之前不落地成修訂。
+    via: ui
+    do: { ui: drag, target: { widget: style_panel, part: font_size }, value: 48px, hold: true }
+    expect:
+      - dom: { anchor: "$steps.select.anchor", style: { font-size: 48px } }
+      - fact: { type: rev.proposed, absent: true }
+      - fact: { type: rev.applied, absent: true }
+      - file: { path: "{meetingDir}/work/deck.html", unchanged: true }
+
+  - id: release
+    say: 放開滑桿，才落地成一筆修訂，並記下是 Paul 改的。
+    via: ui
+    do: { ui: drag, target: { widget: style_panel, part: font_size }, value: 48px }
+    expect:
+      - fact: { type: rev.proposed, where: { "actor.id": paul, "data.origin": direct, "data.ops": { length: 1 } } }
+      - fact: { type: rev.applied, where: { "actor.id": paul, "data.decided_by": human, "data.ops_count": 1 }, within_ms: 50 }
+      - file: { path: "{meetingDir}/work/deck.html", contains: "font-size: 48px" }
+      - invariant: { id: I2 }
+
+  - id: propose_color
+    say: 再改一次顏色。這一步不經過畫面，直接發 intent。
+    do:
+      intent: rev.propose
+      data:
+        summary: 把逾期件數標成紅色
+        ops:
+          - { op: set_style, target: { anchor: "$steps.select.anchor" }, prop: color, before: null, after: "#c0392b" }
+    expect:
+      - fact: { type: rev.proposed, where: { "data.origin": direct } }
+      - dom: { anchor: "$steps.select.anchor", style: { color: { not_equals: "rgb(192, 57, 43)" } } }
+
+  - id: apply_color
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.propose_color.rev" } }
+    expect:
+      - fact: { type: rev.applied, where: { "subject.rev": "$steps.propose_color.rev" } }
+      - dom: { anchor: "$steps.select.anchor", style: { color: "rgb(192, 57, 43)" } }
+
+  - id: undo_color
+    say: 還原上一筆。掛著的那個擴充逾時了，但還原照樣完成，只多記一筆擴充故障。
+    do: { intent: rev.undo, data: {} }
+    expect:
+      - fact: { type: rev.undone, where: { "subject.rev": "$steps.propose_color.rev" }, within_ms: 400 }
+      - fact: { type: ext.fault, where: { "data.on": rev.undo, "data.action": skipped } }
+      - fact: { type: intent.rejected, absent: true }
+      - dom: { anchor: "$steps.select.anchor", style: { font-size: 48px, color: { not_equals: "rgb(192, 57, 43)" } } }
+
+  - id: undo_size
+    say: 再還原一筆，回到原本的樣子。還原是新增一筆記錄，不刪除歷史。
+    do: { intent: rev.undo, data: {} }
+    expect:
+      - fact: { type: rev.undone, where: { "subject.rev": "$steps.release.rev" } }
+      - file: { path: "{meetingDir}/work/deck.html", not_contains: "font-size: 48px" }
+      - state: { path: revisions.count, equals: 2 }
+      - invariant: { id: I2 }
+
+  - id: turn_page
+    say: 翻頁。擴充同樣逾時，翻頁沒有被擋住。
+    do: { intent: deck.navigate, data: { by: 1 } }
+    expect:
+      - fact: { type: deck.navigated, where: { "data.to": 4 }, within_ms: 400 }
+      - fact: { type: ext.fault, where: { "data.on": deck.navigate, "data.fault": { in: [timeout, exception] }, "data.action": skipped } }
+      - fact: { type: intent.rejected, absent: true }
+      - invariant: { id: I14 }

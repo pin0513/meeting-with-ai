@@ -1,0 +1,8 @@
+{
+  "name": "mwai-spike-tv5-answer-page",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "技術驗證 5：真實的 AI 找不找得到答案在哪一頁。沿用 ../tv2-agent-sdk 的 SDK、../tv3-draft-diff 的解析、../tv4-anchor-thresholds 的切頁。可整個刪除，不是 app 程式碼。",
+  "scripts": { "run": "node run.mjs", "summarize": "node summarize.mjs" }
+}

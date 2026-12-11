@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# mock-alt：S16 用。與 mock 相同使用 mock adapter，只有名稱不同，用來驗證「只改定義檔就能換 AI 接法」。
+schema: mwai.config.agent/1
+id: mock-alt
+adapter: mock
+display: Mock 替代接法（重播卡帶）
+
+permissions:
+  fs_read: ["."]
+  fs_write: []
+  tools: by_role
+
+requires: []
+
+provides:
+  delivery: push
+  streaming: true
+  cancel: true
+  resume: true
+  draft_copy: false
+
+detect:
+  builtin: true
+
+install:
+  needs_consent: true
+  steps: []
+
+verify:
+  builtin: true
+
+fallback:
+  disables: []
+  message: mock 隨 app 發佈，不需要安裝。卡帶與目前的工具定義不符時，劇情腳本會以「需要重錄」失敗。

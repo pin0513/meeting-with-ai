@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "工具定義（tool surface）",
+  "description": "tools/tool-surface.json 的形狀。同一份工具定義同時供代管的 AI session 與經 MCP 接入的外部 session 使用。寫入類工具的輸入必須帶 base_seq。",
+  "type": "object",
+  "required": ["schema", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.tool-surface/1" },
+    "tools": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/tool" },
+      "minItems": 19,
+      "maxItems": 19
+    }
+  },
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "required": ["name", "description", "access", "input_schema"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "description": { "type": "string", "minLength": 1 },
+        "access": { "enum": ["read", "write"] },
+        "intent": { "description": "寫入類工具：呼叫時引擎代為發出的 intent。工具是回應 app 已發出的 intent 時省略（例如 agent_ready 回應 agent.kickoff）。", "$ref": "common.schema.json#/$defs/event_type" },
+        "fact": { "description": "寫入類工具：成功時寫入的 fact。", "$ref": "common.schema.json#/$defs/event_type" },
+        "input_schema": {
+          "description": "工具輸入的 JSON Schema（draft 2020-12）。",
+          "type": "object",
+          "required": ["type", "properties", "required", "additionalProperties"],
+          "properties": {
+            "type": { "const": "object" },
+            "properties": { "type": "object" },
+            "required": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+            "additionalProperties": { "const": false }
+          }
+        },
+        "returns": { "description": "回傳內容的文字說明。", "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "access": { "const": "write" } } },
+          "then": {
+            "required": ["fact"],
+            "properties": {
+              "input_schema": {
+                "properties": {
+                  "required": { "contains": { "const": "base_seq" } },
+                  "properties": { "required": ["base_seq"] }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": { "intent": false, "fact": false }
+          }
+        }
+      ]
+    }
+  }
+}

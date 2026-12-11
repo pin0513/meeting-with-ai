@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "定位點（anchor）",
+  "description": "以多個訊號描述投影片上的一個元素，讓 HTML 重新產生後仍能找回同一個元素。參照 W3C Web Annotation Data Model 的 selector 概念。解析結果的形狀見 $defs/resolution。",
+  "type": "object",
+  "required": ["v", "id", "deck_rev", "scope", "host_chain", "frame_chain", "target"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "$ref": "common.schema.json#/$defs/anchor_id" },
+    "deck_rev": { "description": "建立或最近一次重新綁定時的來源快照版次。", "type": "integer", "minimum": 1 },
+    "scope": { "$ref": "#/$defs/scope" },
+    "host_chain": {
+      "description": "從外到內的 shadow host。目標不在 shadow DOM 內時為空陣列。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["css", "nth", "mode"],
+        "additionalProperties": false,
+        "properties": {
+          "css": { "description": "相對於上一層根（scope 或上一個 shadow root）的 selector。", "type": "string", "minLength": 1 },
+          "nth": { "description": "同一個 selector 命中多個時取第幾個（從 0 起算）。", "type": "integer", "minimum": 0 },
+          "mode": { "description": "shadow root 的模式。", "enum": ["open", "closed"] }
+        }
+      }
+    },
+    "frame_chain": {
+      "description": "從外到內的 iframe。目標不在 iframe 內時為空陣列。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["css", "nth"],
+        "additionalProperties": false,
+        "properties": {
+          "css": { "type": "string", "minLength": 1 },
+          "nth": { "type": "integer", "minimum": 0 },
+          "src": { "description": "iframe 的 src 屬性原文，僅供比對。", "type": "string" }
+        }
+      }
+    },
+    "target": { "$ref": "#/$defs/target" },
+    "fallback_ancestor": {
+      "description": "上一層區塊。目標消失時用它降級定位（解析結果帶 degraded: true）。",
+      "type": "object",
+      "required": ["tag", "text", "css_path"],
+      "additionalProperties": false,
+      "properties": {
+        "tag": { "type": "string", "minLength": 1 },
+        "text": { "description": "區塊文字的開頭片段。", "type": "string" },
+        "css_path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "range": {
+      "description": "只選取目標元素內的一段文字時使用。位移以正規化後的文字計算。",
+      "type": "object",
+      "required": ["start", "end", "exact"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 },
+        "exact": { "type": "string", "minLength": 1 }
+      }
+    },
+    "shot": {
+      "description": "建立當下的元素截圖，供待安置匣對照。",
+      "type": "object",
+      "required": ["blob", "w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "blob": { "$ref": "common.schema.json#/$defs/sha256" },
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["slide", "section", "document"] },
+        "slide": {
+          "type": "object",
+          "required": ["index", "key", "title", "dom_id"],
+          "additionalProperties": false,
+          "properties": {
+            "index": { "type": "integer", "minimum": 1 },
+            "key": { "type": "string", "minLength": 1 },
+            "title": { "type": ["string", "null"] },
+            "dom_id": { "description": "投影片元素的 id 屬性；沒有或屬於位置型 id 時為 null。", "type": ["string", "null"] }
+          }
+        },
+        "section_path": {
+          "description": "長文件用：從最上層標題到所在小節的標題文字。",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "slide" } } }, "then": { "required": ["slide"] } },
+        { "if": { "properties": { "kind": { "const": "section" } } }, "then": { "required": ["section_path"] } }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "required": ["tag", "stable", "css_path", "struct", "text", "fingerprint"],
+      "additionalProperties": false,
+      "properties": {
+        "tag": { "type": "string", "minLength": 1 },
+        "stable": {
+          "description": "穩定屬性。哪些屬性算穩定由 deck profile 的 stable_attrs 決定；位置型 id 不列入。",
+          "type": "object",
+          "required": ["id", "data"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "type": ["string", "null"] },
+            "data": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        },
+        "css_path": { "description": "相對於 scope（或最內層 shadow root）的結構路徑。", "type": "string", "minLength": 1 },
+        "struct": {
+          "type": "object",
+          "required": ["ancestor_tags", "child_index", "classes"],
+          "additionalProperties": false,
+          "properties": {
+            "ancestor_tags": { "description": "從 scope 到目標父層的標籤名稱。", "type": "array", "items": { "type": "string" } },
+            "child_index": { "description": "在父層子元素中的位置（從 0 起算）。", "type": "integer", "minimum": 0 },
+            "classes": { "description": "已遮掉 volatile class 之後的 class 清單。", "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "text": {
+          "type": "object",
+          "required": ["exact", "prefix", "suffix"],
+          "additionalProperties": false,
+          "properties": {
+            "exact": { "type": "string" },
+            "prefix": { "type": "string" },
+            "suffix": { "type": "string" }
+          }
+        },
+        "role": {
+          "description": "語意角色與表格座標。",
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["table_cell", "table_header", "list_item", "heading", "figure", "other"] },
+            "row_header": { "type": ["string", "null"] },
+            "col_header": { "type": ["string", "null"] }
+          }
+        },
+        "media": {
+          "description": "目標是圖片、SVG、影片或 canvas 時的補充訊號。",
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["img", "svg", "video", "canvas"] },
+            "src": { "type": "string" },
+            "alt": { "type": "string" },
+            "w": { "type": "integer", "minimum": 0 },
+            "h": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "fingerprint": {
+          "description": "由標籤、正規化文字與穩定屬性算出的指紋（16 個十六進位字元）。",
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "required": ["score", "css_path", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "css_path": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    },
+    "resolution": {
+      "description": "定位點解析結果。只有三種狀態。門檻值來自 anchors.yaml。",
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "enum": ["resolved", "ambiguous", "not_found"] },
+        "degraded": { "description": "只在 resolved 時出現：true 表示綁到 fallback_ancestor 而非原目標。", "type": "boolean" },
+        "score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "margin": { "description": "最高分與第二名的差距。", "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/candidate" } }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["ambiguous", "not_found"] } } },
+          "then": { "properties": { "degraded": false } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "ambiguous" } } },
+          "then": { "required": ["candidates"] }
+        }
+      ]
+    }
+  }
+}

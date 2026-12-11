@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "scenario.step.passed 的 data",
+  "description": "劇情腳本的一步通過。",
+  "type": "object",
+  "required": [
+    "scenario",
+    "step",
+    "duration_ms",
+    "expects"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "scenario": {
+      "type": "string",
+      "minLength": 1
+    },
+    "step": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expects": {
+      "description": "通過的驗證條件數。",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

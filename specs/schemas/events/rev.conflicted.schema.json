@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rev.conflicted 的 data",
+  "description": "hot reload 時，新來源的值既不等於 before 也不等於 after。並列三個值由人選。",
+  "type": "object",
+  "required": [
+    "to_rev",
+    "conflicts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "to_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "op_index",
+          "before",
+          "after",
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op_index": {
+            "description": "衝突的是這筆修訂的第幾個操作（從 0 起算）。",
+            "type": "integer",
+            "minimum": 0
+          },
+          "before": {
+            "description": "操作記錄的 before。"
+          },
+          "after": {
+            "description": "操作記錄的 after。"
+          },
+          "source": {
+            "description": "新來源上的值。"
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

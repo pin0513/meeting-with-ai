@@ -1,0 +1,15 @@
+{
+  "name": "mwai-spike-tv1-two-trees",
+  "version": "0.0.0",
+  "private": true,
+  "description": "技術驗證 1：靜態文件樹與頁面 DOM 的一致性。可整個刪除，不是 app 程式碼。",
+  "scripts": {
+    "run": "electron main.cjs",
+    "summarize": "node summarize.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "parse5": "^7.3.0",
+    "yaml": "^2.9.1"
+  }
+}

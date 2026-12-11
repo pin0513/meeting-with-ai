@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rev.rebased 的 data",
+  "description": "hot reload 時，新來源的值等於 before，修訂重新套用成功。",
+  "type": "object",
+  "required": [
+    "from_rev",
+    "to_rev",
+    "ops_count"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "from_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "to_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ops_count": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

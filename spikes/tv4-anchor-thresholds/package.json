@@ -1,0 +1,11 @@
+{
+  "name": "mwai-spike-tv4-anchor-thresholds",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "技術驗證 4：定位點門檻與權重的量測。沿用 ../tv3-draft-diff 的解析、比對與變異產生器（含它的 node_modules）。可整個刪除，不是 app 程式碼。",
+  "scripts": {
+    "run": "node run.mjs",
+    "summarize": "node summarize.mjs"
+  }
+}

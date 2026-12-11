@@ -1,0 +1,15 @@
+{
+  "id": "h-20260105-0940-weekly-report",
+  "state": "queued",
+  "title": "一月第一週週報已產生，會議中有三個數字待確認",
+  "key": "weekly-report-2026-w01",
+  "reason": "產生週報的 session 已結束；會議中的 AI 需要知道資料來源與已知的疑點。",
+  "next": "會議中被問到逾期件數時，先讀 handoff.md 的「資料來源」與「已知疑點」兩節再回答。",
+  "repo": "{home}/DEV/weekly-report",
+  "branch": "main",
+  "agentKind": "claude",
+  "model": null,
+  "effort": null,
+  "source": "paste",
+  "createdAt": "2026-01-05T09:40:00+08:00"
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "quick-actions.yaml",
+  "description": "快捷按鈕。每個按鈕把目前的選取、所在頁與自訂訊息帶入 prompt 範本，送給指定角色的 AI。按鈕完全由這個檔案決定，app 內沒有寫死的按鈕。",
+  "type": "object",
+  "required": ["schema", "actions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.config.quick-actions/1" },
+    "actions": {
+      "description": "依畫面上的顯示順序排列。",
+      "type": "array",
+      "items": { "$ref": "#/$defs/action" },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "action": {
+      "type": "object",
+      "required": ["id", "label", "hotkey", "target_role", "needs_anchor", "auto_note", "prompt_template"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "../common.schema.json#/$defs/slug" },
+        "label": { "description": "按鈕上的文字。", "type": "string", "minLength": 1 },
+        "hotkey": {
+          "description": "app 內的按鍵組合；null 表示不綁定。寫法同 hotkeys.yaml。",
+          "oneOf": [{ "$ref": "hotkeys.schema.json#/$defs/combo" }, { "type": "null" }]
+        },
+        "target_role": { "description": "roles/ 下的角色 id；這個按鈕的提問交給擔任該角色的 AI。", "$ref": "../common.schema.json#/$defs/slug" },
+        "needs_anchor": { "description": "true 表示必須先選取元素才能按；false 表示沒有選取時以目前這一頁為對象。", "type": "boolean" },
+        "auto_note": { "description": "true 表示按下時同時建立一則筆記（kind: question），把這次提問留在 notes/。", "type": "boolean" },
+        "prompt_template": {
+          "description": "prompt 範本。可用變數：{{selection.text}}、{{slide.title}}、{{slide.index}}、{{note.body}}、{{custom}}。",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "anchor.orphaned 的 data",
+  "description": "定位點在新版來源上找不到（解析結果 not_found），進待安置匣。",
+  "type": "object",
+  "required": [
+    "to_rev",
+    "top_score",
+    "last_text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "to_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "top_score": {
+      "description": "最高分候選的分數；完全沒有候選時為 null。",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "last_text": {
+      "description": "原目標的文字，供人對照。",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck.source.changed 的 data",
+  "description": "引擎監看到來源檔內容改變。只通知，不自動重新載入。",
+  "type": "object",
+  "required": [
+    "sha256",
+    "previous_sha256",
+    "bytes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sha256": {
+      "$ref": "../common.schema.json#/$defs/sha256"
+    },
+    "previous_sha256": {
+      "$ref": "../common.schema.json#/$defs/sha256"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

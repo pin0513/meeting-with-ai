@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "engine.recovered 的 data",
+  "description": "啟動時發現記錄檔尾端有不完整的行，截斷到最後一個完整行之後寫入。",
+  "type": "object",
+  "required": [
+    "last_good_seq",
+    "truncated_bytes",
+    "rebuilt"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "last_good_seq": {
+      "description": "截斷後最後一筆完整 fact 的 seq。",
+      "type": "integer",
+      "minimum": 0
+    },
+    "truncated_bytes": {
+      "description": "被截掉的位元組數。",
+      "type": "integer",
+      "minimum": 0
+    },
+    "rebuilt": {
+      "description": "依記錄檔重新產生的落地檔（相對於會議目錄）。",
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/portable_path"
+      }
+    }
+  }
+}

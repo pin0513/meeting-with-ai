@@ -1,0 +1,187 @@
+# yaml-language-server: $schema=../schemas/config/hotkeys.schema.json
+# hotkeys.yaml：動作 → 按鍵。
+# scope: global 表示 app 不在前景也有效；app 表示只在 app 視窗內有效。
+# 按鍵用抽象修飾鍵 Mod 書寫，由 env.<os>.yaml 的 modifiers 對應（macOS 是 Cmd，Windows 是 Ctrl）。
+# 兩個平台確實需要不同按鍵時，keys 才改寫成 { darwin: ..., win32: ... }。
+# 每個動作二擇一：intent（發出一個 intent）或 ui（只改畫面，不產生 intent）。
+# ⓘ [通知] 全域按鍵是否與其他 app 衝突無法由劇情腳本驗證，列在人工檢查表。
+schema: mwai.config.hotkeys/1
+
+actions:
+  # ── 全域 ──
+  assistant.toggle:
+    scope: global
+    label: 隨時顯示或隱藏右側欄（小助手）
+    keys: Mod+Shift+Space
+    ui: assistant.toggle
+  note.quick:
+    scope: global
+    label: 快速筆記（對目前這一頁）
+    keys: Mod+Shift+N
+    ui: assistant.focus_note
+  ask.quick:
+    scope: global
+    label: 快速提問（對目前這一頁）
+    keys: Mod+Shift+A
+    ui: assistant.focus_ask
+
+  # ── app 內：翻頁 ──
+  deck.next:
+    scope: app
+    label: 下一頁
+    keys: Right
+    intent: deck.navigate
+    data: { by: 1 }
+  deck.prev:
+    scope: app
+    label: 上一頁
+    keys: Left
+    intent: deck.navigate
+    data: { by: -1 }
+  deck.first:
+    scope: app
+    label: 第一頁
+    keys: Home
+    intent: deck.navigate
+    data: { to: 1 }
+  presentation.fullscreen:
+    scope: app
+    label: 切換全螢幕播放
+    keys: Mod+Shift+F
+    ui: presentation.toggle_fullscreen
+
+  # ── app 內：標記與修改 ──
+  mark.select_mode:
+    scope: app
+    label: 進入選取元素模式
+    keys: Mod+E
+    ui: assistant.select_mode
+  rev.undo:
+    scope: app
+    label: 還原上一筆修改
+    keys: Mod+Z
+    intent: rev.undo
+  rev.checkpoint:
+    scope: app
+    label: 建立 checkpoint
+    keys: Mod+Shift+S
+    intent: rev.checkpoint
+  ai.cancel:
+    scope: app
+    label: 停止 AI 回應
+    keys: Escape
+    intent: ai.cancel
+
+  # ── app 內：面板 ──
+  notes.drawer_toggle:
+    scope: app
+    label: 開啟或關閉筆記抽屜
+    keys: Mod+Shift+L
+    ui: notes_drawer.toggle
+  pins.toggle:
+    scope: app
+    label: 顯示或隱藏全部圖釘
+    keys: Mod+Shift+P
+    ui: pins.toggle
+  timeline.toggle:
+    scope: app
+    label: 開啟或關閉時間軸
+    keys: Mod+Shift+T
+    ui: timeline.toggle
+  ai_window.toggle:
+    scope: global
+    label: 隨時顯示或隱藏助手窗（AI 視窗）
+    keys: Mod+Shift+I
+    ui: ai_window.toggle
+
+  # ── M5：模式、放大鏡、AI 頭像字級 ──
+  mode.edit:
+    scope: app
+    label: 編輯模式（標記、筆記、AI）
+    keys: Mod+Shift+1
+    ui: mode.edit
+  mode.play:
+    scope: app
+    label: 純播放（只有投影片）
+    keys: Mod+Shift+2
+    ui: mode.play
+  mode.script:
+    scope: app
+    label: 逐字稿與備忘錄
+    keys: Mod+Shift+3
+    ui: mode.script
+  mode.demo:
+    scope: app
+    label: 示範解說（字幕跟著逐字稿走）
+    keys: Mod+Shift+4
+    ui: mode.demo
+  demo.pause:
+    scope: app
+    label: 示範解說暫停或繼續
+    keys: Mod+Period
+    ui: demo.pause
+  app.home:
+    scope: app
+    label: 回到開始畫面（換簡報或換 AI）
+    keys: Mod+Shift+0
+    ui: app.home
+  search.quick:
+    scope: app
+    label: 快速搜尋投影片上的字
+    keys: Mod+F
+    ui: search.quick
+  window.swap:
+    scope: app
+    label: 簡報與助手窗互換到前景
+    keys: Mod+Shift+J
+    ui: window.swap
+  magnifier.toggle:
+    scope: app
+    label: 放大鏡
+    keys: Mod+Shift+M
+    ui: magnifier.toggle
+  magnifier.in:
+    scope: app
+    label: 放大鏡倍率加大
+    keys: Mod+Equal
+    ui: magnifier.in
+  magnifier.out:
+    scope: app
+    label: 放大鏡倍率縮小
+    keys: Mod+Minus
+    ui: magnifier.out
+  ai_window.text_bigger:
+    scope: app
+    label: AI 視窗字大一點
+    keys: Mod+Alt+Equal
+    ui: ai_window.text_bigger
+  ai_window.text_smaller:
+    scope: app
+    label: AI 視窗字小一點
+    keys: Mod+Alt+Minus
+    ui: ai_window.text_smaller
+  demo.voice:
+    scope: app
+    label: 示範解說切換語音或靜音
+    keys: Mod+Shift+V
+    ui: demo.voice
+  notes.overview:
+    scope: app
+    label: 簡報助手：筆記總覽（縮圖＋筆記，點縮圖看導圖、逐字稿、樣式與技術資訊）
+    keys: Mod+Shift+O
+    ui: notes.overview
+  assistant.page:
+    scope: app
+    label: 簡報助手：對目前這一頁叫出環狀選單（回到簡報頁、思維導圖、逐字稿、樣式與技術資訊）
+    keys: Mod+Shift+H
+    ui: assistant.page
+  mode.chat:
+    scope: app
+    label: 對話模式（投影片在左、跟助手的對話在右）
+    keys: Mod+Shift+5
+    ui: mode.chat
+  assistant.explain:
+    scope: app
+    label: 助手講解這頁（有逐字稿就示範解說這一頁，講完停）
+    keys: Mod+Shift+E
+    ui: assistant.explain

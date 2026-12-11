@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ai.turn.started 的 data",
+  "description": "AI 開始一輪回應。",
+  "type": "object",
+  "required": [
+    "turn",
+    "agent",
+    "role",
+    "trigger"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "turn": {
+      "$ref": "../common.schema.json#/$defs/turn_id"
+    },
+    "agent": {
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "role": {
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "trigger": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "觸發這一輪的 intent 或 fact 型別。",
+          "$ref": "../common.schema.json#/$defs/event_type"
+        },
+        "seq": {
+          "description": "觸發的 fact 的 seq；由 intent 觸發時省略。",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

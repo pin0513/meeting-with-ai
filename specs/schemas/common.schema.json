@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MeetingWithAI 共用定義",
+  "description": "其他 schema 以相對路徑的 $ref 引用這裡的 $defs。本檔本身不對應任何資料檔。",
+  "$defs": {
+    "phase": {
+      "description": "會議階段。",
+      "enum": ["setup", "prepare", "ready", "live", "paused", "wrapup", "review", "archived"]
+    },
+    "ulid": {
+      "description": "ULID（26 個 Crockford base32 字元）。",
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "sha256": {
+      "description": "SHA-256 的十六進位字串（小寫，64 個字元）。",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "anchor_id": { "type": "string", "pattern": "^a_[0-9]{4,}$" },
+    "note_id": { "type": "string", "pattern": "^n_[0-9]{4,}$" },
+    "rev_id": { "type": "string", "pattern": "^r_[0-9]{4,}$" },
+    "checkpoint_id": { "type": "string", "pattern": "^c_[0-9]{4,}$" },
+    "turn_id": { "type": "string", "pattern": "^t_[0-9]{4,}$" },
+    "slug": {
+      "description": "ASCII 識別字：小寫英數與連字號。",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "event_type": {
+      "description": "事件型別名稱；實際可用的名稱以 event-catalog.json 為準。",
+      "type": "string",
+      "pattern": "^[a-z][a-z_]*(\\.[a-z][a-z_]*)+$"
+    },
+    "slide_ref": {
+      "description": "一頁投影片（或長文件的一節）。index 從 1 起算，是切頁後的順序；key 是引擎依 deck profile 產生的穩定鍵，重新產生 HTML 後仍可對應。",
+      "type": "object",
+      "required": ["index", "key"],
+      "additionalProperties": false,
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "key": { "type": "string", "minLength": 1 }
+      }
+    },
+    "blob_ref": {
+      "description": "放在會議目錄 blobs/<sha256> 的內容。",
+      "type": "object",
+      "required": ["blob", "bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "blob": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "answer_status": {
+      "description": "AI 對一則提問的回答狀態。found：投影片或會前資料裡有答案，提問換一種說法也算；near：提問指的東西找得到，但提問對它的說法有出入（前提與投影片不一致、名稱有錯字），回答要指出哪裡不一致；not_found：提問要的東西沒有，只有相關但不同的東西時也是 not_found。found 與 near 都附出處，出處通過核對後都顯示成可以點的連結；畫面上 near 與 found 用不同的外觀。not_found 不附出處。",
+      "enum": ["found", "near", "not_found"]
+    },
+    "context_source_id": {
+      "description": "一份會前資料的編號。prepare 階段存快照時由引擎配發。",
+      "type": "string",
+      "pattern": "^c_[0-9]{4,}$"
+    },
+    "answer_ref": {
+      "description": "回答的一個出處，已經過引擎核對。kind 是 slide 時指到投影片的一頁；kind 是 context 時指到一份會前資料的快照。verified 是引擎核對的結果：quote 在所指的那一頁（或那份快照）裡找得到才是 true。核對時不計較標點、空白與全形半形，quote 至少 4 個字。只有 verified 是 true 的出處，畫面才顯示成可以點的連結。",
+      "type": "object",
+      "required": ["kind", "quote", "verified"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["slide", "context"] },
+        "slide": { "description": "kind 是 slide 時：所指的頁。key 由引擎依 AI 給的頁碼填入，hot reload 之後連結用 key 找頁。", "$ref": "#/$defs/slide_ref" },
+        "source": { "description": "kind 是 context 時：所指的會前資料。", "$ref": "#/$defs/context_source_id" },
+        "lines": {
+          "description": "kind 是 context 而且核對得到時：quote 在快照裡的行號範圍，由引擎填入。",
+          "type": "object",
+          "required": ["from", "to"],
+          "additionalProperties": false,
+          "properties": { "from": { "type": "integer", "minimum": 1 }, "to": { "type": "integer", "minimum": 1 } }
+        },
+        "quote": { "description": "AI 從那一頁或那份資料抄下來的一小段原文。", "type": "string", "minLength": 1 },
+        "verified": { "type": "boolean" }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "slide" } } }, "then": { "required": ["slide"], "properties": { "source": false, "lines": false } } },
+        { "if": { "properties": { "kind": { "const": "context" } } }, "then": { "required": ["source"], "properties": { "slide": false } } }
+      ]
+    },
+    "content": {
+      "description": "文字內容。不超過 8 KB 時直接放字串；超過時改放 blob_ref。",
+      "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/blob_ref" }]
+    },
+    "portable_path": {
+      "description": "可攜路徑：相對路徑，或以變數 {home}、{configDir}、{meetingDir} 開頭。不得是絕對路徑。",
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "^(/|~|[A-Za-z]:[\\\\/])" }
+    },
+    "actor_kind": { "enum": ["human", "agent", "engine", "scenario"] },
+    "actor_via": {
+      "description": "這筆 fact 經由哪個途徑產生。ui：人在畫面上操作；hotkey：人按 hotkey；managed：代管的 AI session；mcp：經 MCP 接入的外部 session；file：引擎監看到 app 以外的程式改了檔案後吸收進來；script：劇情腳本或命令列代操作者發出；internal：引擎自行產生，沒有外部發起者（例如 log.opened、engine.started、deck.outline.built、anchor.*、rev.rebased）。",
+      "enum": ["ui", "hotkey", "managed", "mcp", "file", "script", "internal"]
+    },
+    "revision_policy": {
+      "description": "AI 修改把關政策。",
+      "enum": ["propose", "auto_style_only", "auto"]
+    },
+    "revision_state": {
+      "description": "修訂狀態。",
+      "enum": ["proposed", "applied", "rejected", "undone", "absorbed", "conflicted", "orphaned"]
+    },
+    "note_kind": {
+      "description": "note：一般筆記；question：提問留痕；reply：對另一則筆記的回覆；minutes：會議記錄的一個條目（投影到 minutes.md，不產生 notes/ 下的檔案）；memory：助手要長期記住的一件事（app 轉存到工作目錄的 MEMORY.md，不產生 notes/ 下的檔案，docs/19）。",
+      "enum": ["note", "question", "reply", "minutes", "memory"]
+    },
+    "note_status": { "enum": ["open", "resolved", "deferred", "dropped"] },
+    "delivery": {
+      "description": "引擎把新事件送到 AI session 的方式。push：引擎可主動觸發一輪回應；prompt_fill：只能把文字放進對方輸入框，由人送出；pull：只能等對方自己來讀。",
+      "enum": ["push", "prompt_fill", "pull"]
+    },
+    "feature": {
+      "description": "可被停用的功能。ask：即時提問；quick_actions：快捷按鈕；minutes：AI 會議記錄；ai_revision：AI 提出修改；external_session：外部 session 接入。",
+      "enum": ["ask", "quick_actions", "minutes", "ai_revision", "external_session"]
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "message": { "type": "string" }
+      }
+    }
+  }
+}

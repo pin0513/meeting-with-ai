@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meeting.yaml",
+  "description": "一場會議的設定：標題、投影片來源、與會者、要用的角色與 AI。放在會議目錄的最上層。",
+  "type": "object",
+  "required": ["schema", "id", "title", "scheduled_at", "deck", "participants", "operator", "agents", "context"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.meeting/1" },
+    "id": {
+      "description": "等於會議目錄名稱（YYYYMMDD-HHmm-slug）。",
+      "type": "string",
+      "pattern": "^[0-9]{8}-[0-9]{4}-[a-z0-9][a-z0-9-]*$"
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "scheduled_at": { "type": "string", "format": "date-time" },
+    "deck": {
+      "type": "object",
+      "required": ["source", "profile"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "description": "投影片來源。app 只讀取來源，不寫入；每次載入都在會議目錄存一份快照（source/deck.r<N>.html）。來源路徑以變數或相對路徑表示；會議目錄搬移後若找不到來源，只會停用 hot reload，播放不受影響。",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["kind", "path"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "const": "file" },
+                "path": { "$ref": "../common.schema.json#/$defs/portable_path" }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["kind", "url"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "const": "url" },
+                "url": { "description": "只支援不需登入、可抓成本機快照的靜態頁。", "type": "string", "format": "uri", "pattern": "^https?://" }
+              }
+            }
+          ]
+        },
+        "profile": {
+          "description": "auto 表示依各 deck profile 的 detect 自動辨識；也可直接指定 deck profile 的 id。",
+          "$ref": "../common.schema.json#/$defs/slug"
+        }
+      }
+    },
+    "participants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "display"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "../common.schema.json#/$defs/slug" },
+          "display": { "type": "string", "minLength": 1 },
+          "title": { "description": "在這場會議裡的身分，例如主持、PM、QA。", "type": "string" }
+        }
+      }
+    },
+    "operator": { "description": "實際操作 app 的與會者 id。第一版只有單一操作者。", "$ref": "../common.schema.json#/$defs/slug" },
+    "agents": {
+      "description": "這場會議要用的 AI。空陣列表示不使用 AI。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "definition", "roles"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "description": "這場會議內的 AI 識別字，會成為 fact 的 actor.id。", "$ref": "../common.schema.json#/$defs/slug" },
+          "definition": { "description": "agents/<id>.yaml 的 id。", "$ref": "../common.schema.json#/$defs/slug" },
+          "roles": {
+            "description": "roles/<id>.md 的 id。",
+            "type": "array",
+            "items": { "$ref": "../common.schema.json#/$defs/slug" },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "context": { "description": "會議 context 檔，相對於會議目錄。", "$ref": "../common.schema.json#/$defs/portable_path" }
+  }
+}

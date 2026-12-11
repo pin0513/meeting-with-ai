@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "anchor.ambiguous 的 data",
+  "description": "定位點有多個接近的候選（解析結果 ambiguous），進待安置匣由人點選。",
+  "type": "object",
+  "required": [
+    "to_rev",
+    "top_score",
+    "margin",
+    "candidates"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "to_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "top_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "margin": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "../anchor.schema.json#/$defs/candidate"
+      },
+      "minItems": 1
+    }
+  }
+}

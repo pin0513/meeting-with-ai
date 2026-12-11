@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s09-hot-reload
+title: 來源更新後手動 hot reload（各含一筆重新套用、衝突、待安置）
+summary: 會議中產生週報的腳本重跑，來源檔被覆蓋。app 只通知、不自動載入。Paul 先看預演報告再確認載入：一筆修訂重新套用、一筆衝突、一個標記找不到而進待安置匣。標記數量前後守恆，整次 reload 可以還原。
+covers:
+  invariants: [I1, I4, I10]
+  requirements: [R24]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  # r2 與原版的差異：第 3 頁「逾期 12 件」所在的表格多了一欄（位置改變、文字不變）；
+  # 「完成 31 件」改成「完成 33 件」；第 7 頁的「測試通過率 92%」整段移除，改成「測試通過率 94%」放在另一個區塊。
+  deck_updates: { r2: fixtures/decks/stage-hash-12p.r2.html }
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 9 }
+  meeting: { phase: live, slide: 3 }
+steps:
+  - id: mark_a
+    say: Paul 先後標記三個元素。第一個，新版裡位置會變、文字不變。
+    do: { intent: mark.create, data: { anchor: { $anchor: { slide: 3, text: "逾期 12 件" } } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3 } }
+
+  - id: mark_b
+    say: 第二個，新版裡文字會被來源改掉。
+    do: { intent: mark.create, data: { anchor: { $anchor: { slide: 3, text: "完成 31 件" } } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3 } }
+
+  - id: mark_c
+    say: 第三個，新版裡會整段消失。
+    do: { intent: mark.create, data: { anchor: { $anchor: { slide: 7, text: "測試通過率 92%" } } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 7 } }
+
+  - id: rev_a
+    say: Paul 把第一個元素標成紅色。
+    do:
+      intent: rev.propose
+      data:
+        summary: 把逾期件數標成紅色
+        ops:
+          - { op: set_style, target: { anchor: "$steps.mark_a.anchor" }, prop: color, before: null, after: "#c0392b" }
+    expect:
+      - fact: { type: rev.proposed, where: { "data.origin": direct } }
+
+  - id: apply_a
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.rev_a.rev" } }
+    expect:
+      - fact: { type: rev.applied, where: { "subject.rev": "$steps.rev_a.rev" } }
+
+  - id: rev_b
+    say: Paul 改了第二個元素的文字。
+    do:
+      intent: rev.propose
+      data:
+        summary: 標明完成件數含補登
+        ops:
+          - { op: set_text, target: { anchor: "$steps.mark_b.anchor" }, before: 完成 31 件, after: 完成 31 件（含補登） }
+    expect:
+      - fact: { type: rev.proposed, where: { "data.origin": direct } }
+
+  - id: apply_b
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.rev_b.rev" } }
+    expect:
+      - fact: { type: rev.applied, where: { "subject.rev": "$steps.rev_b.rev" } }
+
+  - id: source_updated
+    say: 產生週報的腳本重跑了一次，來源檔被覆蓋。app 發現了，但只通知，不自動載入；正在投影的畫面不變。
+    do: { fs: copy, from: "$fixtures.deck_updates.r2", path: "{source}" }
+    expect:
+      - fact: { type: deck.source.changed, where: { "actor.kind": engine } }
+      - fact: { type: deck.reloaded, absent: true }
+      - dom: { anchor: "$steps.mark_b.anchor", text: { contains: 含補登 } }
+      - state: { path: deck.rev, equals: 1 }
+
+  - id: dry_run
+    say: Paul 打開預演報告，先看載入新版會發生什麼事。預演不寫入任何記錄。
+    via: ui
+    do: { ui: click, target: { widget: deck, part: source_changed_notice } }
+    expect:
+      - ui: { widget: reload_report, visible: true }
+      - ui: { widget: reload_report, part: marks_rebound, badge: 2 }
+      - ui: { widget: reload_report, part: marks_pending, badge: 1 }
+      - ui: { widget: reload_report, part: revisions_rebased, badge: 1 }
+      - ui: { widget: reload_report, part: revisions_conflicted, badge: 1 }
+      - fact: { type: deck.reloaded, absent: true }
+
+  - id: reload
+    say: Paul 確認載入新版。引擎先建立 checkpoint，再逐一重新綁定標記、逐筆判斷修訂。
+    do: { intent: deck.reload, data: { confirm: true } }
+    expect:
+      - fact: { type: rev.checkpointed, where: { "data.reason": pre_reload } }
+      - fact:
+          type: deck.reloaded
+          where:
+            "data.from_rev": 1
+            "data.to_rev": 2
+            "data.marks.total": 3
+            "data.marks.rebound": 2
+            "data.marks.ambiguous": 0
+            "data.marks.orphaned": 1
+            "data.revisions.rebased": 1
+            "data.revisions.conflicted": 1
+      - fact: { type: anchor.rebound, where: { "data.to_rev": 2, "data.by": auto }, count: 2 }
+      - fact: { type: anchor.orphaned, where: { "subject.anchor": "$steps.mark_c.anchor" } }
+      - fact: { type: rev.rebased, where: { "subject.rev": "$steps.rev_a.rev" } }
+      - fact: { type: rev.conflicted, where: { "subject.rev": "$steps.rev_b.rev", "data.conflicts": { length: 1 } } }
+      - file: { path: "{meetingDir}/source/deck.r2.html", same_as: "{source}" }
+      - file: { path: "{source}", unchanged: true }
+      - invariant: { id: I10 }
+      - invariant: { id: I4 }
+      - invariant: { id: I1 }
+
+  - id: open_tray
+    say: 小助手的徽章顯示有 2 個項目待安置：一個找不到的標記，一筆衝突的修訂。它們不會被自動刪除。
+    via: ui
+    do: { ui: click, target: { widget: assistant, part: pending_badge } }
+    expect:
+      - ui: { widget: assistant, part: pending_badge, badge: 2 }
+      - ui: { widget: pending_tray, visible: true, count: 2 }
+
+  - id: resolve_conflict
+    say: 衝突的那一筆並列三個值：原本的、Paul 改的、新來源的。Paul 選擇採用新來源的值。
+    do: { intent: rev.reject, data: { rev: "$steps.rev_b.rev", reason: 採用新來源的值 } }
+    expect:
+      - fact: { type: rev.rejected, where: { "subject.rev": "$steps.rev_b.rev" } }
+      - dom: { anchor: "$steps.mark_b.anchor", text: 完成 33 件 }
+      - state: { path: pending.count, equals: 1 }
+
+  - id: reattach
+    say: 找不到的那個標記，Paul 對照舊截圖，把它重新指到新版的對應元素上。
+    do:
+      intent: mark.reattach
+      data: { anchor: "$steps.mark_c.anchor", to: { $anchor: { slide: 7, text: "測試通過率 94%" } } }
+    expect:
+      - fact: { type: mark.reattached, where: { "subject.anchor": "$steps.mark_c.anchor", "data.from_status": not_found } }
+      - state: { path: pending.count, equals: 0 }
+
+  - id: undo_reload
+    say: 如果新版有問題，整次 reload 可以還原到載入之前的狀態。
+    do: { intent: rev.restore, data: { checkpoint: "$steps.reload.data.checkpoint" } }
+    expect:
+      - fact: { type: rev.restored, where: { "data.checkpoint": "$steps.reload.data.checkpoint" } }
+      - state: { path: deck.rev, equals: 1 }
+      - dom: { anchor: "$steps.mark_b.anchor", text: { contains: 含補登 } }
+      - file: { path: "{source}", unchanged: true }

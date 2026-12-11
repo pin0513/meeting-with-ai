@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meeting.briefing.built 的 data",
+  "description": "會前重點摘要。進入 ready 階段時由引擎組出來；它的輸入（AI 的接入狀態、生效的設定、投影片版次、會前資料）改變時重新組一次。除了 highlights 以外，內容都取自生效的設定、環境檢查的結果與事件記錄，不讓 AI 自己描述自己。",
+  "type": "object",
+  "required": [
+    "show",
+    "deck",
+    "context",
+    "agents",
+    "quick_actions",
+    "limits",
+    "highlights"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "show": {
+      "description": "app.yaml 的 briefing.show：是否顯示摘要卡。",
+      "type": "boolean"
+    },
+    "deck": {
+      "type": "object",
+      "required": [
+        "deck_rev",
+        "slide_count",
+        "sections",
+        "text_delivery"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "deck_rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "slide_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sections": {
+          "description": "章節名稱，依投影片順序。",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "text_delivery": {
+          "description": "AI 怎麼取得投影片的文字。inline：整份放進開場；tools：用工具讀。由 app.yaml 的 deck_text.inline_max_chars 與文字量決定。",
+          "enum": [
+            "inline",
+            "tools"
+          ]
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "required": [
+        "sources",
+        "repos"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "description": "已存快照的會前資料。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "origin"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "$ref": "../common.schema.json#/$defs/context_source_id"
+              },
+              "origin": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "repos": {
+          "description": "只列路徑、沒有存快照的 repo 數量。",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "agents": {
+      "description": "這場會議實際接入的 AI，以及各自被授予的角色與工具。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "agent",
+          "roles",
+          "tools",
+          "delivery"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "$ref": "../common.schema.json#/$defs/slug"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "../common.schema.json#/$defs/slug"
+            },
+            "uniqueItems": true
+          },
+          "tools": {
+            "description": "實際授予這個 AI 的工具（各角色 tools 的聯集）。",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "uniqueItems": true
+          },
+          "delivery": {
+            "$ref": "../common.schema.json#/$defs/delivery"
+          }
+        }
+      }
+    },
+    "quick_actions": {
+      "description": "可用的快捷按鈕 id。",
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/slug"
+      },
+      "uniqueItems": true
+    },
+    "limits": {
+      "description": "助手的界線，每一項都對得到生效的設定或環境檢查的結果。",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "no_ai",
+          "ai_does_not_navigate",
+          "revisions_proposed_first",
+          "revisions_disabled",
+          "context_text_only",
+          "repos_not_snapshotted",
+          "external_not_realtime",
+          "images_not_readable",
+          "ask_disabled",
+          "minutes_disabled"
+        ]
+      }
+    },
+    "highlights": {
+      "description": "這份投影片的重點，由 AI 撰寫，畫面標明是 AI 寫的；沒有 AI 或還沒寫好時為 null。",
+      "oneOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/content"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "highlights_by": {
+      "description": "撰寫 highlights 的 AI。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    }
+  }
+}

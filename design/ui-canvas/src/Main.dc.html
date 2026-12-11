@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A1 會議準備</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #0B0C0E; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px 32px; border-bottom: 1px solid #23272D">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: #A7AEB8; letter-spacing: .08em">MeetingWithAI</span>
+      <span style="font-size: 18px; font-weight: 700">Q4 專案進度檢討（樣本會議）</span>
+    </div>
+    <nav aria-label="會議階段" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 420px">
+      <span style="padding: 6px 14px; border-radius: 999px; background: #F5A524; color: #1A1206; font-weight: 700">1 設定</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">2 準備</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">3 就緒</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">4 進行中</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">5 收尾</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">6 會後處理</span>
+    </nav>
+    <a href="ConfigMap.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 14px; border: 1px solid #3A4049; border-radius: 8px; text-decoration: none">設定檔地圖</a>
+  </header>
+
+  <main style="display: flex; flex-wrap: wrap; gap: 24px; padding: 28px 32px 32px; align-items: flex-start">
+
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">投影片來源</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+          <div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 320px; min-width: 0">
+            <label for="deck-src" style="font-size: 12px; color: #A7AEB8">檔案路徑或網址</label>
+            <input id="deck-src" type="text" value="decks/q4-progress.html" style="height: 44px; box-sizing: border-box; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 0 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px; min-width: 0">
+          </div>
+          <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">選擇檔案</button>
+          <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">貼上網址</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span style="padding: 4px 10px; border-radius: 999px; background: #12301F; color: #7BE3A6; font-size: 12px">大綱已建立</span>
+          <span style="padding: 4px 10px; border-radius: 999px; background: #23272D; color: #D5DAE1; font-size: 12px">辨識規則 stage-hash</span>
+          <span style="padding: 4px 10px; border-radius: 999px; background: #23272D; color: #D5DAE1; font-size: 12px">24 頁</span>
+          <span style="padding: 4px 10px; border-radius: 999px; background: #23272D; color: #D5DAE1; font-size: 12px">標題取自 h1.t</span>
+        </div>
+        <p style="margin: 0; color: #A7AEB8; font-size: 13px">原始檔不會被修改。會議中的所有修改寫在這場會議的工作副本，來源更新後可以手動載入新版。</p>
+      </section>
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700">會議 context</h2>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A7AEB8">MEETING.md</span>
+        </div>
+        <label for="ctx" style="font-size: 12px; color: #A7AEB8">給 AI 的說明與事前準備事項</label>
+        <textarea id="ctx" rows="5" style="box-sizing: border-box; width: 100%; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 12px; resize: vertical; line-height: 1.6">這場會議要決定三項逾期工作的處理順序。
+請先讀完投影片大綱與相關 repo 的最近變更，會議中對被標記的內容給出簡短、可執行的回答。</textarea>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+          <span style="font-size: 12px; color: #A7AEB8">相關資料</span>
+          <span style="padding: 6px 12px; border-radius: 999px; background: #23272D; color: #D5DAE1; font-size: 12px">repo：[相關 repo]</span>
+          <span style="padding: 6px 12px; border-radius: 999px; background: #23272D; color: #D5DAE1; font-size: 12px">網址：[相關網址]</span>
+          <button type="button" style="height: 44px; padding: 0 14px; background: transparent; border: 1px dashed #4A515B; border-radius: 8px; color: #D5DAE1; cursor: pointer">加入 repo 或網址</button>
+        </div>
+      </section>
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Kickoff 或 handoff</h2>
+        <label for="kick" style="font-size: 12px; color: #A7AEB8">貼上會前準備好的內容，app 會存成這場會議的 handoff 檔</label>
+        <textarea id="kick" rows="3" placeholder="把 kickoff 或 handoff 的內容貼在這裡" style="box-sizing: border-box; width: 100%; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 12px; resize: vertical"></textarea>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+          <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">匯入 handoff 資料夾</button>
+          <span style="color: #A7AEB8; font-size: 13px">所有輸入框都可以用系統聽寫輸入</span>
+        </div>
+      </section>
+    </div>
+
+    <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">AI 角色</h2>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="r1" style="font-weight: 600">會議記錄 <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A7AEB8">scribe</span></label>
+          <select id="r1" style="height: 44px; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 0 10px">
+            <option>Claude Code（由 app 啟動）</option>
+            <option>外部 session（經 MCP 接入）</option>
+            <option>不啟用</option>
+          </select>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="r2" style="font-weight: 600">即時問答 <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A7AEB8">responder</span></label>
+          <select id="r2" style="height: 44px; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 0 10px">
+            <option>Claude Code（由 app 啟動）</option>
+            <option>外部 session（經 MCP 接入）</option>
+            <option>不啟用</option>
+          </select>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="r3" style="font-weight: 600">修改投影片 <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A7AEB8">editor</span></label>
+          <select id="r3" style="height: 44px; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 0 10px">
+            <option>Claude Code（由 app 啟動）</option>
+            <option>外部 session（經 MCP 接入）</option>
+            <option>不啟用</option>
+          </select>
+          <label for="r3p" style="font-size: 12px; color: #A7AEB8; margin-top: 4px">AI 修改的把關方式</label>
+          <select id="r3p" style="height: 44px; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 0 10px">
+            <option>先提案，人同意後才上畫面</option>
+            <option>只有樣式直接生效</option>
+            <option>全部直接生效，可一鍵還原</option>
+          </select>
+        </div>
+      </section>
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">準備狀態</h2>
+        <div style="display: flex; gap: 10px; align-items: flex-start">
+          <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #5BD38C; margin-top: 6px; flex: none"></span>
+          <span style="flex: 1">設定定義檔 12 個，全部通過驗證</span>
+          <a href="ConfigMap.dc.html">查看</a>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: flex-start">
+          <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 2px; background: #F5A524; margin-top: 6px; flex: none"></span>
+          <span style="flex: 1">環境檢查有 2 項需要處理，不影響開始會議</span>
+          <a href="Preflight.dc.html">處理</a>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: flex-start">
+          <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #5BD38C; margin-top: 6px; flex: none"></span>
+          <span style="flex: 1">scribe、responder 已回報 kickoff 六項</span>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: flex-start">
+          <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #A7AEB8; box-sizing: border-box; margin-top: 6px; flex: none"></span>
+          <span style="flex: 1; color: #C9CED6">editor 尚未回報，可以略過</span>
+        </div>
+        <a href="Playing.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; margin-top: 8px; background: #F5A524; color: #1A1206; border-radius: 10px; font-weight: 700; font-size: 16px; text-decoration: none">開始會議</a>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

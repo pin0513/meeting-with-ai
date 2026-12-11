@@ -1,0 +1,15 @@
+{
+  "name": "mwai-spike-tv3-draft-diff",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "技術驗證 3：AI 草稿副本的差異轉成操作。可整個刪除，不是 app 程式碼。",
+  "scripts": {
+    "corpus": "node run-corpus.mjs",
+    "summarize": "node summarize.mjs",
+    "ai": "node ai-edit.mjs"
+  },
+  "devDependencies": {
+    "parse5": "^7.3.0"
+  }
+}

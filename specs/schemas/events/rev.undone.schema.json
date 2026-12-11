@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rev.undone 的 data",
+  "description": "還原一筆已套用的修訂。內容是反向操作，不刪除歷史。",
+  "type": "object",
+  "required": [
+    "inverse_ops"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "inverse_ops": {
+      "type": "array",
+      "items": {
+        "$ref": "../revision-op.schema.json"
+      },
+      "minItems": 1
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rev.absorbed 的 data",
+  "description": "hot reload 時，新來源的值等於 after，表示來源已包含這筆修改。",
+  "type": "object",
+  "required": [
+    "to_rev"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "to_rev": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

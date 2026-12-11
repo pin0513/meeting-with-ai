@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "劇情腳本",
+  "description": "specs/scenarios/*.scenario.yaml 的形狀。同一份腳本可用示範模式（實際速度、有視窗）與測試模式（速度 0、headless）執行。每一步有旁白（say）、動作（do）、驗證條件（expect）。",
+  "type": "object",
+  "required": ["schema", "id", "title", "covers", "cast", "fixtures", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.scenario/1" },
+    "id": { "type": "string", "pattern": "^s[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string" },
+    "covers": {
+      "type": "object",
+      "required": ["invariants", "requirements"],
+      "additionalProperties": false,
+      "properties": {
+        "invariants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/invariant_id" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "requirements": {
+          "type": "array",
+          "description": "需求編號，只能用 requirement-catalog.json 列出的 R01 到 R25。",
+          "items": { "$ref": "requirement-catalog.schema.json#/$defs/requirement_id" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "cast": {
+      "description": "出場的人。鍵是與會者 id；步驟的 as 欄位引用這裡的鍵。",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["display", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "display": { "type": "string", "minLength": 1 },
+          "role": { "description": "在這場會議裡的身分，例如主持、PM、QA。", "type": "string", "minLength": 1 },
+          "operator": { "description": "true 表示這個人實際操作 app。每份腳本剛好一位。", "type": "boolean" }
+        }
+      }
+    },
+    "fixtures": {
+      "type": "object",
+      "required": ["deck", "config", "clock", "ids"],
+      "additionalProperties": false,
+      "properties": {
+        "deck": { "description": "樣本投影片。執行時複製到沙箱，成為變數 {source} 指向的來源檔。", "$ref": "common.schema.json#/$defs/portable_path" },
+        "deck_updates": {
+          "description": "之後用來覆蓋來源檔的版本，鍵是自訂名稱，步驟以 fs: copy 取用。",
+          "type": "object",
+          "additionalProperties": { "$ref": "common.schema.json#/$defs/portable_path" }
+        },
+        "config": { "description": "設定目錄的樣本。執行時複製到沙箱，成為 {configDir}。", "$ref": "common.schema.json#/$defs/portable_path" },
+        "agent": {
+          "description": "省略表示這份腳本在沒有任何 AI 的情況下執行。有填時，執行器在 meeting.yaml 註冊一個 id 為 ai 的 AI，擔任三個內建角色；adapter 為 mock 時由卡帶重播回應，為 mcp-bridge 時由腳本的 mcp 與 tool 步驟扮演外部 session。adapter 是接法，不是定義檔的 id：執行器在設定目錄的 agents/ 裡取第一個 adapter 等於這個值的定義檔（mock 對到 mock，mcp-bridge 對到 claude-external）。",
+          "type": "object",
+          "required": ["adapter"],
+          "additionalProperties": false,
+          "properties": {
+            "adapter": { "enum": ["mock", "mcp-bridge"] },
+            "cassette": { "$ref": "common.schema.json#/$defs/portable_path" }
+          },
+          "if": { "properties": { "adapter": { "const": "mock" } } },
+          "then": { "required": ["cassette"] }
+        },
+        "clock": {
+          "type": "object",
+          "required": ["mode", "start"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["virtual", "real"] },
+            "start": { "type": "string", "format": "date-time" }
+          }
+        },
+        "ids": {
+          "type": "object",
+          "required": ["seed"],
+          "additionalProperties": false,
+          "properties": { "seed": { "type": "integer" } }
+        },
+        "meeting": {
+          "description": "省略時從空白狀態開始（尚未建立會議）。有填時，執行器先以標準 intent 建立會議並推進到指定階段，再執行第一步。",
+          "type": "object",
+          "required": ["phase"],
+          "additionalProperties": false,
+          "properties": {
+            "phase": { "$ref": "common.schema.json#/$defs/phase" },
+            "slide": { "description": "起始頁。", "type": "integer", "minimum": 1 }
+          }
+        },
+        "net": {
+          "description": "假的 NetFetch，用於以網址為來源的腳本。只有列出的網址會得到回應，其餘對外連線一律失敗；每一次嘗試（含失敗的、含投影片頁面自己發出的）都記錄在投影路徑 net.requests。省略表示腳本內任何對外連線都會失敗。",
+          "type": "object",
+          "required": ["responses"],
+          "additionalProperties": false,
+          "properties": {
+            "responses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["url", "status", "body"],
+                "additionalProperties": false,
+                "properties": {
+                  "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+                  "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+                  "content_type": { "type": "string" },
+                  "body": { "description": "回應內容取自這個樣本檔。", "$ref": "common.schema.json#/$defs/portable_path" }
+                }
+              }
+            }
+          }
+        },
+        "env": {
+          "description": "模擬的執行環境，用於環境檢查與安裝的腳本。",
+          "type": "object",
+          "required": ["path", "executables"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "description": "system-only：PATH 只含作業系統目錄；inherit：沿用執行者的 PATH。", "enum": ["system-only", "inherit"] },
+            "executables": { "description": "沙箱內可找到的假 CLI 名稱。", "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+            "install_outcomes": {
+              "description": "各 agent 定義檔 id 的安裝結果（由假安裝程式回報）。",
+              "type": "object",
+              "additionalProperties": { "enum": ["ok", "fail"] }
+            }
+          }
+        }
+      }
+    },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 1 }
+  },
+  "$defs": {
+    "invariant_id": { "enum": ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11", "I12", "I13", "I14", "I15", "I16"] },
+    "step_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "ref": {
+      "description": "引用先前的結果，可用在 do 的參數與 expect 的比對值。$last.<欄位>：最近一個相符的 fact（含同一步內排在前面的 expect）；$steps.<步驟 id>.<欄位>：指定步驟相符的 fact 當中，第一個帶有這個欄位的。欄位可用簡寫 seq、id、anchor、note、rev（後三者取自 subject），或用從封包根部算起的點號路徑（例如 data.checkpoint）。另有 $fixtures.deck_updates.<名稱> 用在 fs 步驟的 from，不屬於這個樣式。",
+      "type": "string",
+      "pattern": "^\\$(last|steps\\.[a-z][a-z0-9_]*)\\.[A-Za-z0-9_.]+$"
+    },
+    "step": { "oneOf": [{ "$ref": "#/$defs/action_step" }, { "$ref": "#/$defs/group_step" }] },
+    "action_step": {
+      "type": "object",
+      "required": ["id", "say", "do", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/step_id" },
+        "say": { "description": "旁白。示範模式下顯示為字幕。", "type": "string", "minLength": 1 },
+        "as": { "description": "這一步由誰提出（cast 的鍵）。不是操作者時，產生的 fact 會帶 actor.on_behalf_of。", "type": "string" },
+        "via": { "description": "標 ui 表示由 UI driver 以語意目標操作畫面；未標示的步驟直接發 intent，headless shell 即可執行。", "const": "ui" },
+        "do": { "$ref": "#/$defs/do" },
+        "expect": { "type": "array", "items": { "$ref": "#/$defs/expect" }, "minItems": 1 }
+      },
+      "allOf": [
+        { "if": { "required": ["via"] }, "then": { "properties": { "do": { "required": ["ui"] } } } },
+        { "if": { "properties": { "do": { "required": ["ui"] } } }, "then": { "required": ["via"] } }
+      ]
+    },
+    "group_step": {
+      "description": "把一組步驟重複執行多次，用於當機復原這類需要大量隨機點的驗證。",
+      "type": "object",
+      "required": ["id", "say", "repeat", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/step_id" },
+        "say": { "type": "string", "minLength": 1 },
+        "repeat": {
+          "type": "object",
+          "required": ["times"],
+          "additionalProperties": false,
+          "properties": {
+            "times": { "type": "integer", "minimum": 2 },
+            "seed": { "description": "每一輪隨機值的種子。", "type": "integer" }
+          }
+        },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/action_step" }, "minItems": 1 }
+      }
+    },
+    "do": {
+      "oneOf": [
+        { "$ref": "#/$defs/do_intent" },
+        { "$ref": "#/$defs/do_ui" },
+        { "$ref": "#/$defs/do_tool" },
+        { "$ref": "#/$defs/do_mcp" },
+        { "$ref": "#/$defs/do_fs" },
+        { "$ref": "#/$defs/do_engine" },
+        { "$ref": "#/$defs/do_page" },
+        { "$ref": "#/$defs/do_clock" }, { "$ref": "#/$defs/do_display" }
+      ]
+    },
+    "do_intent": {
+      "description": "直接發一個 intent。data 內的 { $anchor: { slide, text } } 由執行器透過 DeckSurface 展開成完整的定位點。會改資料的 intent 由執行器自動帶目前的 seq 作為 base；要模擬過期的 base 時明確填 base_seq。",
+      "type": "object",
+      "required": ["intent"],
+      "additionalProperties": false,
+      "properties": {
+        "intent": { "$ref": "common.schema.json#/$defs/event_type" },
+        "data": { "type": "object" },
+        "base_seq": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "$ref": "#/$defs/ref" }] }
+      }
+    },
+    "do_ui": {
+      "description": "由 UI driver 操作畫面。目標一律用語意目標（動作 id、定位點、元件 id），不用座標。",
+      "type": "object",
+      "required": ["ui"],
+      "additionalProperties": false,
+      "properties": {
+        "ui": { "enum": ["invoke", "click", "double_click", "hover", "type", "drag", "select"] },
+        "target": { "$ref": "#/$defs/ui_target" },
+        "to": { "description": "drag 的終點。", "$ref": "#/$defs/ui_target" },
+        "text": { "description": "type 輸入的文字。", "type": "string" },
+        "value": { "description": "select 或 drag 要設定的值，例如樣式面板上的數值。", "type": ["string", "number", "boolean"] },
+        "submit": { "description": "type 之後是否送出。", "type": "boolean" },
+        "hold": { "description": "drag 是否停在拖曳中、不放開。", "type": "boolean" }
+      }
+    },
+    "ui_target": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "action": { "description": "hotkeys.yaml 的動作 id，或 quick-action:<id>。", "type": "string", "minLength": 1 },
+        "anchor": {
+          "oneOf": [
+            { "$ref": "#/$defs/ref" },
+            {
+              "type": "object",
+              "required": ["text"],
+              "additionalProperties": false,
+              "properties": {
+                "slide": { "type": "integer", "minimum": 1 },
+                "text": { "type": "string", "minLength": 1 },
+                "nth": { "type": "integer", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "widget": { "$ref": "#/$defs/widget_id" },
+        "part": { "description": "元件內的部位，例如 note_input、accept、restore。", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "item": { "description": "清單型元件內的項目，填項目的識別字或引用。", "type": ["string", "integer"] }
+      }
+    },
+    "widget_id": {
+      "description": "畫面元件的識別字。對應 UI 擬稿的畫板：setup（會議準備）、env_check（環境檢查）、deck（投影片）、assistant（小助手）、pin（元素上的圖釘）、notes_drawer（筆記抽屜）、style_panel（樣式面板）、ai_window（常駐 AI 視窗）、timeline（時間軸）、preview（唯讀預覽檢視）、reload_report（hot reload 預演報告）、pending_tray（待安置匣）、config_map（設定檔地圖）、review（會後處理）、speaker_switch（現在是誰在說）、briefing（會前摘要卡）、context_preview（會前資料的預覽面板）。",
+      "enum": ["setup", "env_check", "deck", "assistant", "pin", "notes_drawer", "style_panel", "ai_window", "timeline", "preview", "reload_report", "pending_tray", "config_map", "review", "speaker_switch", "briefing", "context_preview"]
+    },
+    "do_tool": {
+      "description": "以外接 AI session 的身分，經 MCP 呼叫 tool-surface.json 的工具。",
+      "type": "object",
+      "required": ["tool", "session", "args"],
+      "additionalProperties": false,
+      "properties": {
+        "tool": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "session": { "type": "string", "minLength": 1 },
+        "args": { "type": "object" }
+      }
+    },
+    "do_mcp": {
+      "description": "外接 AI session 連線或離線。token 用來驗證不帶 token 或 token 錯誤時會被拒絕。",
+      "type": "object",
+      "required": ["mcp", "session"],
+      "additionalProperties": false,
+      "properties": {
+        "mcp": { "enum": ["connect", "disconnect"] },
+        "session": { "type": "string", "minLength": 1 },
+        "agent": { "description": "meeting.yaml 的 agents[].id。", "type": "string", "minLength": 1 },
+        "token": { "enum": ["valid", "missing", "wrong"] }
+      }
+    },
+    "do_fs": {
+      "description": "在沙箱內操作檔案，模擬 app 以外的程式或人改動檔案。路徑可用變數 {sandbox}、{source}、{configDir}、{meetingDir}。",
+      "type": "object",
+      "required": ["fs", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "fs": { "enum": ["write", "append", "copy", "move", "remove"] },
+        "path": { "$ref": "common.schema.json#/$defs/portable_path" },
+        "from": { "description": "copy 的來源，或 move 的原路徑。可用 $fixtures.deck_updates.<名稱>。", "type": "string", "minLength": 1 },
+        "content": { "type": "string" }
+      }
+    },
+    "do_engine": {
+      "description": "操作引擎行程本身。kill：強制終止；stop：正常結束；start：啟動並開啟會議目錄；verify：比對落地檔與從記錄檔重建的結果；export：把投影結果輸出成檔案（不產生 fact）。",
+      "type": "object",
+      "required": ["engine"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "enum": ["kill", "stop", "start", "verify", "export"] },
+        "at": { "description": "kill 的時機。random_write_point：在下一次寫入記錄檔的隨機位元組位置終止。", "enum": ["now", "random_write_point"] },
+        "meeting_dir": { "description": "start 或 verify 的對象；省略時用 {meetingDir}。", "$ref": "common.schema.json#/$defs/portable_path" },
+        "what": { "description": "export 的內容。", "enum": ["patched_html", "source_prompt", "minutes"] },
+        "to": { "description": "export 的輸出路徑。", "$ref": "common.schema.json#/$defs/portable_path" }
+      }
+    },
+    "do_page": {
+      "description": "模擬投影片頁面內的 script 對引擎發訊息，用於驗證頁面不能冒充人或 AI。",
+      "type": "object",
+      "required": ["page", "intent"],
+      "additionalProperties": false,
+      "properties": {
+        "page": { "const": "post_intent" },
+        "intent": { "$ref": "common.schema.json#/$defs/event_type" },
+        "data": { "type": "object" },
+        "claim_actor": { "description": "頁面 script 自稱的 actor。", "type": "object" }
+      }
+    },
+    "do_clock": {
+      "description": "推進虛擬時鐘。",
+      "type": "object",
+      "required": ["clock", "ms"],
+      "additionalProperties": false,
+      "properties": {
+        "clock": { "const": "advance" },
+        "ms": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "do_display": {
+      "description": "設定執行器模擬的螢幕：邏輯解析度與清晰度。用來驗證同一個桌面版面在各種螢幕上都放得下。需要有視窗的外殼。",
+      "type": "object",
+      "required": ["display", "logical"],
+      "additionalProperties": false,
+      "properties": {
+        "display": { "const": "set" },
+        "logical": {
+          "description": "邏輯解析度（macOS 顯示設定裡的「看起來像」）。",
+          "type": "object",
+          "required": ["w", "h"],
+          "additionalProperties": false,
+          "properties": { "w": { "type": "integer", "minimum": 640 }, "h": { "type": "integer", "minimum": 480 } }
+        },
+        "scale": { "description": "每個邏輯像素由幾個實體像素畫出。Retina 是 2。", "enum": [1, 2], "default": 2 },
+        "window": {
+          "description": "把投影片視窗改成視窗模式並設成這個大小；省略表示全螢幕。",
+          "type": "object",
+          "required": ["w", "h"],
+          "additionalProperties": false,
+          "properties": { "w": { "type": "integer", "minimum": 960 }, "h": { "type": "integer", "minimum": 540 } }
+        }
+      }
+    },
+    "scalar": { "type": ["string", "number", "boolean", "null"] },
+    "matcher": {
+      "description": "比對條件。直接寫純量表示相等；寫物件時可用多個運算子，全部成立才算通過。",
+      "oneOf": [
+        { "$ref": "#/$defs/scalar" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "equals": {},
+            "not_equals": {},
+            "gt": { "type": "number" },
+            "gte": { "type": "number" },
+            "lt": { "type": "number" },
+            "lte": { "type": "number" },
+            "contains": {},
+            "matches": { "description": "正規表示式。", "type": "string" },
+            "in": { "type": "array" },
+            "exists": { "type": "boolean" },
+            "length": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "where": {
+      "description": "鍵是點號路徑，值是比對條件。",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)*$" },
+      "additionalProperties": { "$ref": "#/$defs/matcher" }
+    },
+    "expect": {
+      "oneOf": [
+        { "$ref": "#/$defs/expect_fact" },
+        { "$ref": "#/$defs/expect_state" },
+        { "$ref": "#/$defs/expect_file" },
+        { "$ref": "#/$defs/expect_dom" },
+        { "$ref": "#/$defs/expect_ui" },
+        { "$ref": "#/$defs/expect_invariant" }
+      ]
+    },
+    "expect_fact": {
+      "type": "object",
+      "required": ["fact"],
+      "additionalProperties": false,
+      "properties": {
+        "fact": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "$ref": "common.schema.json#/$defs/event_type" },
+            "where": { "description": "路徑從封包根部算起，例如 subject.slide.index、data.to、actor.kind。", "$ref": "#/$defs/where" },
+            "within_ms": { "description": "從這一步的動作發出到 fact 寫入的時間上限。", "type": "integer", "minimum": 0 },
+            "count": { "description": "相符的 fact 數量；省略表示至少一筆。", "$ref": "#/$defs/matcher" },
+            "absent": { "description": "true 表示這一步不得出現相符的 fact。", "type": "boolean" }
+          }
+        }
+      }
+    },
+    "expect_state": {
+      "description": "查詢引擎的投影（讀模型）。",
+      "type": "object",
+      "required": ["state"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "object",
+          "required": ["path"],
+          "minProperties": 2,
+          "additionalProperties": false,
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "equals": {},
+            "not_equals": {},
+            "gt": { "type": "number" },
+            "gte": { "type": "number" },
+            "lt": { "type": "number" },
+            "lte": { "type": "number" },
+            "contains": {},
+            "matches": { "type": "string" },
+            "in": { "type": "array" },
+            "exists": { "type": "boolean" },
+            "length": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "expect_file": {
+      "type": "object",
+      "required": ["file"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "object",
+          "required": ["path"],
+          "minProperties": 2,
+          "additionalProperties": false,
+          "properties": {
+            "path": { "$ref": "common.schema.json#/$defs/portable_path" },
+            "exists": { "type": "boolean" },
+            "unchanged": { "description": "true 表示內容的 sha256 與腳本開始時（或最近一次 fs 步驟寫入後）相同。", "type": "boolean" },
+            "same_as": { "description": "內容與另一個檔案相同。", "type": "string", "minLength": 1 },
+            "contains": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+            "not_contains": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+            "frontmatter": { "description": "Markdown 檔 frontmatter 的欄位比對。", "$ref": "#/$defs/where" },
+            "json": { "description": "JSON 檔的欄位比對。", "$ref": "#/$defs/where" }
+          }
+        }
+      }
+    },
+    "expect_dom": {
+      "description": "查詢投影片頁面的 DOM。surface 預設為 main（正在播放的畫面）；preview 是時間軸拖曳時的唯讀檢視。",
+      "type": "object",
+      "required": ["dom"],
+      "additionalProperties": false,
+      "properties": {
+        "dom": {
+          "type": "object",
+          "minProperties": 2,
+          "additionalProperties": false,
+          "properties": {
+            "surface": { "enum": ["main", "preview"] },
+            "slide": { "type": "integer", "minimum": 1 },
+            "anchor": { "oneOf": [{ "$ref": "#/$defs/ref" }, { "$ref": "common.schema.json#/$defs/anchor_id" }] },
+            "selector": { "type": "string", "minLength": 1 },
+            "exists": { "type": "boolean" },
+            "count": { "$ref": "#/$defs/matcher" },
+            "text": { "$ref": "#/$defs/matcher" },
+            "style": { "description": "鍵是 CSS 屬性名稱，比對計算後的樣式。", "type": "object", "additionalProperties": { "$ref": "#/$defs/matcher" } },
+            "attr": { "type": "object", "additionalProperties": { "$ref": "#/$defs/matcher" } },
+            "in_shadow_root": { "description": "true 表示目標位於 shadow DOM 內。", "type": "boolean" }
+          },
+          "anyOf": [{ "required": ["anchor"] }, { "required": ["selector"] }]
+        }
+      }
+    },
+    "expect_ui": {
+      "description": "查詢 app 自己的畫面元件（不是投影片內容）。",
+      "type": "object",
+      "required": ["ui"],
+      "additionalProperties": false,
+      "properties": {
+        "ui": {
+          "type": "object",
+          "required": ["widget"],
+          "minProperties": 2,
+          "additionalProperties": false,
+          "properties": {
+            "widget": { "$ref": "#/$defs/widget_id" },
+            "part": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "item": { "type": ["string", "integer"] },
+            "visible": { "type": "boolean" },
+            "enabled": { "type": "boolean" },
+            "collapsed": { "type": "boolean" },
+            "fullscreen": { "type": "boolean" },
+            "not_intersecting": { "description": "這個元件的外框不得與指定定位點的元素外框重疊。", "$ref": "#/$defs/ref" },
+            "badge": { "description": "數字徽章的值。", "$ref": "#/$defs/matcher" },
+            "count": { "description": "清單型元件的項目數。", "$ref": "#/$defs/matcher" },
+            "text": { "$ref": "#/$defs/matcher" },
+            "labels": { "description": "清單型元件各項目的標籤，依畫面順序。", "type": "array", "items": { "type": "string" } },
+            "lanes": { "description": "時間軸的泳道識別字，依畫面順序。", "type": "array", "items": { "type": "string" } },
+            "within_screen": { "description": "元件的外框完全在螢幕的可視範圍內。", "type": "boolean" },
+            "overlay": { "description": "元件是蓋在投影片上（true），還是把投影片推開（false）。", "type": "boolean" },
+            "width": { "description": "元件的顯示寬度，邏輯像素。", "$ref": "#/$defs/matcher" },
+            "link": { "description": "這個部位是不是可以點的連結。", "type": "boolean" },
+            "h_scroll": { "description": "元件有沒有出現水平捲軸。", "type": "boolean" },
+            "min_target": { "description": "元件裡最小的可點目標的邊長，邏輯像素。", "$ref": "#/$defs/matcher" },
+            "aspect_ratio": { "description": "元件顯示的長寬比（寬除以高）。", "$ref": "#/$defs/matcher" }
+          }
+        }
+      }
+    },
+    "expect_invariant": {
+      "description": "要求執行器在這一步之後檢查指定的 invariant。",
+      "type": "object",
+      "required": ["invariant"],
+      "additionalProperties": false,
+      "properties": {
+        "invariant": {
+          "type": "object",
+          "required": ["id"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/invariant_id" },
+            "params": { "type": "object" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "mwai-spike-tv2-agent-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "技術驗證 2：Claude Agent SDK 的五個能力。可整個刪除，不是 app 程式碼。",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.332",
+    "zod": "^4.0.0"
+  }
+}

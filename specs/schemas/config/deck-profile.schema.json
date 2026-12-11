@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck-profiles/<id>.yaml",
+  "description": "投影片辨識規則：怎麼認出這種格式、怎麼切頁、標題在哪、怎麼跳頁、哪些 class 與 style 是執行期才變的。新增一種格式只需要新增一份這種檔案，不需要改程式。",
+  "type": "object",
+  "required": ["schema", "id", "display", "priority", "detect", "slide_selector", "title_selectors", "nav", "volatile", "stable_attrs", "positional_id_patterns"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.config.deck-profile/1" },
+    "id": { "description": "必須與檔名（不含副檔名）相同。", "$ref": "../common.schema.json#/$defs/slug" },
+    "display": { "type": "string", "minLength": 1 },
+    "priority": { "description": "辨識時依數字由大到小嘗試，第一個 detect 成立的規則生效。接住其餘格式的規則填 0。", "type": "integer", "minimum": 0 },
+    "detect": {
+      "description": "以 selector 加數量條件辨識。all 全部成立、any 至少一條成立、none 全部不成立。三者都省略表示一律成立。",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "all": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 },
+        "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 },
+        "none": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 }
+      }
+    },
+    "slide_selector": {
+      "description": "切頁用的 selector，命中的元素依文件順序就是各頁。沒有分頁的長文件填 null，改用 sections。",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "sections": {
+      "description": "長文件的分節方式：在 root 內依 heading_selectors 命中的標題分節。",
+      "type": "object",
+      "required": ["root", "heading_selectors"],
+      "additionalProperties": false,
+      "properties": {
+        "root": { "type": "string", "minLength": 1 },
+        "heading_selectors": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+      }
+    },
+    "title_selectors": {
+      "description": "在每一頁內依序嘗試，取第一個命中且有文字的元素作為標題。",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1
+    },
+    "hidden_label_selectors": {
+      "description": "頁面上隱藏、但可作為章節名稱的元素。",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "viewport": {
+      "description": "投影片的固定設計尺寸；隨視窗縮放的格式省略。",
+      "type": "object",
+      "required": ["w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "w": { "type": "integer", "minimum": 1 },
+        "h": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "shadow_dom": { "description": "true 表示這種格式可能含 shadow DOM，建立定位點時要記錄 host_chain。", "type": "boolean" },
+    "nav": { "$ref": "#/$defs/nav" },
+    "volatile": {
+      "description": "執行期才變的 class 與行內 style 屬性。比對時遮掉，不寫回工作副本。",
+      "type": "object",
+      "required": ["classes", "style_props"],
+      "additionalProperties": false,
+      "properties": {
+        "classes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "style_props": { "type": "array", "items": { "type": "string", "pattern": "^(--)?[a-z][a-z0-9-]*$" }, "uniqueItems": true }
+      }
+    },
+    "stable_attrs": {
+      "description": "可當作定位點穩定訊號的屬性名稱。以 * 結尾表示前綴比對（例如 data-*）。",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\*?$" },
+      "uniqueItems": true
+    },
+    "positional_id_patterns": {
+      "description": "符合這些正規表示式的 id 是位置型 id（隨頁序改變），不當作穩定訊號。",
+      "type": "array",
+      "items": { "type": "string", "format": "regex" },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "slide_selector": { "type": "null" } } },
+      "then": { "required": ["sections"] }
+    }
+  ],
+  "$defs": {
+    "selector": {
+      "description": "CSS selector。不得用 reveal 這個 class 辨識：在已盤點的投影片裡它只是淡入動畫。",
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "reveal" }
+    },
+    "condition": {
+      "description": "selector 命中的元素數量落在 min 與 max 之間（含）就成立。min 省略視為 1；max 省略視為不設上限。",
+      "type": "object",
+      "required": ["selector"],
+      "additionalProperties": false,
+      "properties": {
+        "selector": { "$ref": "#/$defs/selector" },
+        "min": { "type": "integer", "minimum": 0 },
+        "max": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "nav": {
+      "description": "跳頁方式。",
+      "oneOf": [
+        {
+          "description": "改網址的 hash。pattern 內的 {n} 代換成頁碼；index_base 是第一頁的 {n}。",
+          "type": "object",
+          "required": ["kind", "pattern", "index_base"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "hash" },
+            "pattern": { "type": "string", "pattern": "^#.*\\{n\\}.*$" },
+            "index_base": { "enum": [0, 1] }
+          }
+        },
+        {
+          "description": "在目前頁加上、其他頁移除某個 class。active_class 列出可能的名稱，引擎採用文件中實際出現的那一個。target_selector 省略時 class 加在 slide_selector 命中的元素上。",
+          "type": "object",
+          "required": ["kind", "active_class"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "class-toggle" },
+            "active_class": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },
+            "target_selector": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "description": "以行內 style 的 display 一次顯示一頁。hidden_value 是其他頁的 display 值；shown_value 是目前頁的 display 值，省略表示移除行內 display。",
+          "type": "object",
+          "required": ["kind", "hidden_value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "display-toggle" },
+            "hidden_value": { "type": "string", "minLength": 1 },
+            "shown_value": { "type": "string" }
+          }
+        },
+        {
+          "description": "把目標頁（或目標小節的標題）捲入可視範圍。",
+          "type": "object",
+          "required": ["kind", "block"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "scroll-into-view" },
+            "block": { "enum": ["start", "center", "nearest"] },
+            "behavior": { "enum": ["instant", "smooth"] }
+          }
+        },
+        {
+          "description": "對頁面送鍵盤事件，交給投影片自己的 script 翻頁。只能相對翻頁。",
+          "type": "object",
+          "required": ["kind", "next_key", "prev_key"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "keyboard" },
+            "next_key": { "type": "string", "minLength": 1 },
+            "prev_key": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

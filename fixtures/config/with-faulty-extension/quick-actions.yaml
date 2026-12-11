@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../schemas/config/quick-actions.schema.json
+# quick-actions.yaml：快捷按鈕。依畫面上的顯示順序排列。
+#
+# prompt_template 可用的變數：
+#   {{selection.text}}  被選取元素的文字；沒有選取時是空字串
+#   {{slide.title}}     目前這一頁的標題
+#   {{slide.index}}     目前這一頁的頁碼（從 1 起算）
+#   {{note.body}}       目前開啟的那則筆記的內文；沒有開啟筆記時是空字串
+#   {{custom}}          使用者在按下按鈕前輸入的自訂訊息；沒有輸入時是空字串
+#
+# ⓘ [通知] 四個 prompt_template 與 target_role、needs_anchor、auto_note 由 Paul 於 2026-12-08 確認（docs/history/PROPOSAL-quick-actions.md）。
+# ⓘ [通知] 「!」的 auto_note 是 false：會議記錄角色已經用 minutes_append 寫一則 kind: minutes 的筆記，再自動留一則提問筆記會重複。
+# ⓘ [通知] 「how to better」的範本明寫可以提出自己的建議，並與投影片上的事實分開標示。
+#   原因：照舊的回答者說明，問建議的 18 則回答只有 1 則真的給了建議。
+schema: mwai.config.quick-actions/1
+
+actions:
+  - id: question
+    label: "?"
+    hotkey: Mod+1
+    target_role: responder
+    needs_anchor: false
+    auto_note: true
+    prompt_template: "與會者對第 {{slide.index}} 頁「{{slide.title}}」提問。選取的內容：「{{selection.text}}」（空白表示沒有選取）。與會者的話：「{{custom}}」（空白表示沒有）。請先用一句話直接回答，必要時再補一句說明，全部不超過三句；依投影片內容回答並附出處，投影片沒有依據就說沒有依據。"
+
+  - id: exclaim
+    label: "!"
+    hotkey: Mod+2
+    target_role: scribe
+    needs_anchor: false
+    auto_note: false
+    prompt_template: "與會者把這一點標為重點：第 {{slide.index}} 頁「{{slide.title}}」的「{{selection.text}}」（空白表示沒有選取）。與會者的話：「{{custom}}」（空白表示沒有）。請用 minutes_append 在這一頁的會議記錄下寫一條，開頭標「重點」，一句話寫出內容。只寫投影片與與會者的話裡有的內容，不要加入推論，也不要回答問題。"
+
+  - id: why
+    label: why
+    hotkey: Mod+3
+    target_role: responder
+    needs_anchor: false
+    auto_note: false
+    prompt_template: "與會者追問原因：第 {{slide.index}} 頁「{{slide.title}}」的「{{selection.text}}」（空白表示沒有選取）。與會者的話：「{{custom}}」（空白表示沒有）。請說明它背後的一層原因：是數字就說明來源與算法（分子、分母、統計期間），是結論或決策就說明投影片列出的依據。只用投影片與會前資料裡有的內容並附出處，三句以內；投影片沒有交代原因時，用 not_found 回答，並說明要問誰或查什麼才能知道。"
+
+  - id: how-to-better
+    label: how to better
+    hotkey: Mod+4
+    target_role: editor
+    needs_anchor: false
+    auto_note: false
+    prompt_template: "與會者想知道第 {{slide.index}} 頁「{{slide.title}}」的「{{selection.text}}」（空白表示沒有選取）可以怎麼改善。與會者的話：「{{custom}}」（空白表示沒有）。可以提出你自己的建議，並與投影片上的事實分開標示：回答分兩段，第一段標題「投影片上的事實」，只寫投影片上寫的內容並附頁碼；第二段標題「我的建議」，最多三點，每點一句並附理由，投影片上沒有的建議也可以提。不要把建議寫成投影片上的事實。只有在與會者的話明確要求修改投影片時，才用 rev_propose 提出一筆修改提案。"

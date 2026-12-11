@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# codex-external：使用者自己開的 Codex CLI session，經 MCP 接入這場會議。
+# ⓘ [通知] 外接的 Codex 無法被 app 觸發回應：它只會在下一次有人對它說話時，才透過 events_read 得知新事件。
+schema: mwai.config.agent/1
+id: codex-external
+adapter: mcp-bridge
+display: Codex（外接）
+
+permissions:
+  fs_read: []           # 外接 session 的檔案存取不由 app 控制
+  fs_write: []
+  tools: by_role
+
+requires:
+  - id: codex-cli
+    kind: cli
+  - id: openai-account
+    kind: account
+
+provides:
+  delivery: pull
+  streaming: false
+  cancel: false
+  resume: false
+  draft_copy: false
+
+detect:
+  argv: [codex, --version]
+  timeout_ms: 5000
+
+install:
+  needs_consent: true
+  steps:
+    - ["TODO-VERIFY", "查證 Codex CLI 的官方安裝指令，以及它能否在無人值守下執行（授權條款、所需權限、是否需要互動）。"]
+  manual:
+    - label: 登入帳號
+      hint: "TODO-VERIFY: 查證 Codex CLI 的登入指令與流程。登入一定要由人操作。"
+
+verify:
+  # TODO-VERIFY: 查證是否有子指令可以列出已註冊的 MCP server，用來確認 wiring.register 成功；查到之前只確認 CLI 可執行。
+  argv: [codex, --version]
+  timeout_ms: 5000
+
+wiring:
+  needs_consent: true
+  register:
+    - ["TODO-VERIFY", "已確認 codex 有 mcp add 子指令；尚未查證完整的參數寫法（server 名稱、傳輸方式、每場會議的 token 如何帶入）。"]
+  unregister:
+    - ["TODO-VERIFY", "查證移除已註冊 MCP server 的子指令與參數。"]
+
+fallback:
+  disables: [external_session]
+  message: 找不到 Codex CLI，或 MCP 註冊沒有完成。會議可以照常進行；要讓外部的 Codex 加入，請在環境檢查畫面安裝後再按一次「接線」。

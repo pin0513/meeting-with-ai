@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s12-crash-recovery
+title: 當機復原
+summary: 在寫入事件記錄的途中強制終止引擎，位置隨機，重複 100 次。每一次重開都必須成功：記錄檔截到最後一個完整的行，seq 仍然連續，落地檔等於從記錄檔重建的結果。
+covers:
+  invariants: [I3, I5]
+  requirements: [R01]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 12 }
+  meeting: { phase: live, slide: 2 }
+steps:
+  - id: baseline
+    say: 先建立一則筆記，作為之後反覆修改的對象。
+    do: { intent: note.create, data: { slide: 2, body: 第 0 次。 } }
+    expect:
+      - fact: { type: note.created, where: { "data.version": 1 } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", exists: true }
+
+  - id: crash_loop
+    say: 接下來重複 100 次：預約一個隨機的終止點、發出一次修改、重新啟動。
+    repeat: { times: 100, seed: 12 }
+    steps:
+      - id: arm
+        say: 預約在下一次寫入記錄檔時，於隨機的位元組位置強制終止引擎。
+        do: { engine: kill, at: random_write_point }
+        expect:
+          - state: { path: engine.kill_armed, equals: true }
+
+      - id: torn_write
+        say: 發出一次筆記修改。引擎在寫入途中被終止；這一筆可能完整寫入，也可能只寫了一半。
+        do: { intent: note.edit, data: { note: "$steps.baseline.note", body: 又改了一次。 } }
+        expect:
+          - state: { path: engine.running, equals: false }
+          - fact: { type: note.edited, count: { lte: 1 } }
+
+      - id: restart
+        say: 重新啟動。引擎丟掉尾端不完整的那一行，其餘照常。
+        do: { engine: start }
+        expect:
+          - fact: { type: engine.started, where: { "actor.kind": engine } }
+          - state: { path: meeting.phase, equals: live }
+          - file: { path: "{meetingDir}/notes/n_0001.md", exists: true }
+          - invariant: { id: I3 }
+          - invariant: { id: I5 }
+
+  - id: write_after
+    say: 100 次之後，引擎仍然可以正常寫入。
+    do: { intent: note.edit, data: { note: "$steps.baseline.note", body: 最後一次。 } }
+    expect:
+      - fact: { type: note.edited, where: { "data.version": { gte: 2 } } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", contains: 最後一次 }
+
+  - id: verify
+    say: 最後整份比對一次：落地檔與從記錄檔重建的結果相同。
+    do: { engine: verify }
+    expect:
+      - state: { path: verify.ok, equals: true }
+      - invariant: { id: I3 }
+      - invariant: { id: I5 }

@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../schemas/config/deck-profile.schema.json
+# scroll-snap：section.slide#sN，每頁 100vw×100vh，以 scroll-snap-type 對齊，網址是 #sN，標題在 h1 或 h2。
+# ⓘ [通知] selector 無法表達「id 符合 ^s\d+$」與「有設定 scroll-snap-type」，detect 以 id 開頭為 s 近似。
+# TODO-VERIFY: detect、nav 尚未對已盤點的 168 份投影片回測；回測目標是 0 份誤判。
+schema: mwai.config.deck-profile/1
+id: scroll-snap
+display: 整頁捲動對齊（scroll-snap）
+priority: 50
+
+detect:
+  all:
+    - { selector: "section.slide[id^=\"s\"]", min: 2 }
+  none:
+    - { selector: "#deck > .stage" }
+
+slide_selector: "section.slide"
+title_selectors: ["h1", "h2"]
+
+nav:
+  kind: hash
+  pattern: "#s{n}"
+  # TODO-VERIFY: 盤點結果只記錄網址是 #sN，第一頁是 #s0 還是 #s1 尚未確認。
+  index_base: 1
+
+volatile:
+  classes: []
+  style_props: []
+
+stable_attrs: [id, "data-*", name, href, src, alt, aria-label]
+# s1、s2 這類 id 隨頁序改變，不當作穩定訊號。
+positional_id_patterns: ["^s\\d+$"]

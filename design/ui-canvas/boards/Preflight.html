@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>A2 環境檢查</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</head>
+<body>
+<div class="mw-part" data-part="Preflight"><div style="min-height: 900px; box-sizing: border-box; background: #0B0C0E; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px 32px; border-bottom: 1px solid #23272D">
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px">
+      <span style="font-size: 12px; color: #A7AEB8; letter-spacing: .08em">MeetingWithAI · 設定</span>
+      <span style="font-size: 18px; font-weight: 700">環境檢查</span>
+    </div>
+    <a href="Main.html" data-board="Main" style="display: flex; align-items: center; height: 44px; padding: 0 14px; border: 1px solid #3A4049; border-radius: 8px; text-decoration: none">回到會議準備</a>
+  </header>
+
+  <main style="padding: 28px 32px 32px; display: flex; flex-direction: column; gap: 20px">
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 18px 20px">
+      <div style="flex: 999 1 420px; min-width: 0">
+        <div style="font-size: 16px; font-weight: 700">可以開始會議。有 2 項外部工具需要處理。</div>
+        <div style="color: #A7AEB8; margin-top: 4px">缺少的項目只會停用對應功能。播放、標記、筆記、追蹤修訂不需要任何外部工具。</div>
+      </div>
+      <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">重新檢查全部</button>
+    </div>
+
+    <div style="overflow-x: auto; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px">
+      <div style="min-width: 980px">
+
+        <div style="display: grid; grid-template-columns: 1.3fr 1.5fr 1.2fr 1.9fr 170px; gap: 16px; padding: 12px 20px; font-size: 12px; color: #A7AEB8; letter-spacing: .04em; border-bottom: 1px solid #2A2F36">
+          <span>項目</span><span>用途</span><span>狀態</span><span>缺少時會怎樣</span><span>動作</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.3fr 1.5fr 1.2fr 1.9fr 170px; gap: 16px; padding: 14px 20px; align-items: center; border-bottom: 1px solid #23272D">
+          <span style="font-weight: 600">內建引擎</span>
+          <span style="color: #C9CED6">事件記錄、修訂、定位點</span>
+          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #5BD38C; flex: none"></span>正常，隨 app 發佈</span>
+          <span style="color: #A7AEB8">不會缺少</span>
+          <span></span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.3fr 1.5fr 1.2fr 1.9fr 170px; gap: 16px; padding: 14px 20px; align-items: center; border-bottom: 1px solid #23272D">
+          <span style="font-weight: 600">內建 MCP server</span>
+          <span style="color: #C9CED6">讓外部 session 讀事件、提交修改</span>
+          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #5BD38C; flex: none"></span>正常，只接受本機連線</span>
+          <span style="color: #A7AEB8">不會缺少</span>
+          <span></span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.3fr 1.5fr 1.2fr 1.9fr 170px; gap: 16px; padding: 14px 20px; align-items: center; border-bottom: 1px solid #23272D">
+          <span style="font-weight: 600">Claude Code<br><span style="font-weight: 400; font-size: 12px; color: #A7AEB8">由 app 啟動</span></span>
+          <span style="color: #C9CED6">會議記錄、即時問答、修改投影片</span>
+          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #5BD38C; flex: none"></span>已就緒，已登入</span>
+          <span style="color: #A7AEB8">常駐 AI 視窗停用，其他功能照常</span>
+          <button type="button" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">重新檢查</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.3fr 1.5fr 1.2fr 1.9fr 170px; gap: 16px; padding: 14px 20px; align-items: center">
+          <span style="font-weight: 600">Codex CLI<br><span style="font-weight: 400; font-size: 12px; color: #A7AEB8">外部接入</span></span>
+          <span style="color: #C9CED6">你在終端機另外開的 session</span>
+          <span style="display: flex; align-items: center; gap: 8px; color: #FFC966"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 2px; background: #F5A524; flex: none"></span>未安裝</span>
+          <span style="color: #A7AEB8">外部 Codex 無法接入，其他功能不受影響</span>
+          <button type="button" style="height: 44px; padding: 0 14px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">自動安裝</button>
+        </div>
+        <div style="margin: 0 20px 16px; padding: 14px 16px; background: #0F1113; border: 1px solid #343A42; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <div style="flex: 999 1 420px; min-width: 0">
+            <div style="font-size: 12px; color: #A7AEB8">將執行的指令，來自定義檔 <span style="font-family: 'JetBrains Mono', monospace">agents/codex-external.yaml</span> 的 install 段</div>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; margin-top: 6px; color: #ECEEF0">[安裝指令由定義檔提供，執行前完整顯示在這裡]</div>
+          </div>
+          <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">同意並執行</button>
+          <button type="button" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #C9CED6; cursor: pointer">這次略過</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.3fr 1.5fr 1.2fr 1.9fr 170px; gap: 16px; padding: 14px 20px; align-items: center; border-top: 1px solid #23272D; border-bottom: 1px solid #23272D">
+          <span style="font-weight: 600">Gemini CLI<br><span style="font-weight: 400; font-size: 12px; color: #A7AEB8">外部接入</span></span>
+          <span style="color: #C9CED6">你在終端機另外開的 session</span>
+          <span style="display: flex; align-items: center; gap: 8px; color: #FFC966"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 2px; background: #F5A524; flex: none"></span>已安裝，尚未登入</span>
+          <span style="color: #A7AEB8">外部 Gemini 無法接入，其他功能不受影響</span>
+          <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">前往登入</button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.3fr 1.5fr 1.2fr 1.9fr 170px; gap: 16px; padding: 14px 20px; align-items: center">
+          <span style="font-weight: 600">外部 session 接線</span>
+          <span style="color: #C9CED6">把本場會議的 MCP server 註冊到已安裝的 CLI，會議結束時移除</span>
+          <span style="display: flex; align-items: center; gap: 8px; color: #C9CED6"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #A7AEB8; box-sizing: border-box; flex: none"></span>尚未註冊</span>
+          <span style="color: #A7AEB8">外部 session 讀不到這場會議的事件</span>
+          <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">顯示指令並註冊</button>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin: 0; color: #A7AEB8; font-size: 13px">會改動你電腦上其他工具設定的動作，一律先顯示完整指令，你同意後才執行。帳號登入需要你本人操作。</p>
+  </main>
+</div></div>
+<script>
+(function () {
+  if (window.parent === window) return;
+  var say = function (m) { m.source = 'mwai-canvas'; window.parent.postMessage(m, '*'); };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-board]') : null;
+    if (!a) return;
+    e.preventDefault();
+    say({ type: 'goto', board: a.getAttribute('data-board') });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') say({ type: 'esc' });
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      var t = e.target && e.target.tagName;
+      if (t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') say({ type: 'step', dir: e.key === 'ArrowLeft' ? -1 : 1 });
+    }
+  });
+})();
+</script>
+</body>
+</html>

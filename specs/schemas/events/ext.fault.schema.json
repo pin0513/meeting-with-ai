@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ext.fault 的 data",
+  "description": "一個擴充逾時或丟出例外。",
+  "type": "object",
+  "required": [
+    "id",
+    "on",
+    "fault",
+    "budget_ms",
+    "elapsed_ms",
+    "action"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "on": {
+      "description": "當時在處理的 intent 或 fact。",
+      "$ref": "../common.schema.json#/$defs/event_type"
+    },
+    "fault": {
+      "enum": [
+        "timeout",
+        "exception",
+        "invalid_output"
+      ]
+    },
+    "budget_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "elapsed_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "action": {
+      "description": "skipped：跳過這個擴充繼續處理；rejected：因為標了 guard 而拒絕該 intent。",
+      "enum": [
+        "skipped",
+        "rejected"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  }
+}

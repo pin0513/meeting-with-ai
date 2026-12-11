@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s04-ask-on-mark
+title: 對標記的元素即時提問
+summary: 阿哲看不懂第 3 頁的一個數字。Paul 點選它並直接問 AI；AI 讀那一頁後回答。接著驗證帶著過期 seq 的修改會被拒絕，不會蓋掉別人剛寫的內容。
+covers:
+  invariants: [I4, I9]
+  requirements: [R03, R09, R15]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  azhe: { display: 阿哲, role: QA }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  agent: { adapter: mock, cassette: cassettes/s04.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 42 }
+  meeting: { phase: live }
+steps:
+  - id: goto3
+    say: 翻到第 3 頁。
+    do: { intent: deck.navigate, data: { to: 3 } }
+    expect:
+      - fact: { type: deck.navigated, where: { "subject.slide.index": 3 }, within_ms: 100 }
+
+  - id: mark
+    say: 阿哲指著一個看不懂的數字，Paul 點選它。
+    as: azhe
+    via: ui
+    do: { ui: click, target: { anchor: { slide: 3, text: "逾期 12 件" } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3, "actor.on_behalf_of": azhe } }
+      - ui: { widget: assistant, not_intersecting: "$last.anchor" }
+      - invariant: { id: I4 }
+
+  - id: ask
+    say: Paul 在小助手直接輸入問題。AI 先讀那一頁，再回答。
+    as: azhe
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 這個數字是怎麼算出來的？
+      submit: true
+    expect:
+      - fact:
+          type: ai.asked
+          where:
+            "subject.anchor": "$steps.mark.anchor"
+            "data.target_role": responder
+            "data.quick_action": null
+      - fact: { type: ai.turn.started, where: { "data.role": responder, "data.trigger.type": ai.asked } }
+      - fact: { type: ai.tool.called, where: { "data.tool": deck_slide, "data.ok": true } }
+      - fact: { type: ai.turn.completed, where: { "data.stop": end } }
+      - ui: { widget: assistant, part: answer, text: { contains: 逾期 } }
+      - ui: { widget: assistant, not_intersecting: "$steps.mark.anchor" }
+
+  - id: paul_note
+    say: Paul 把 AI 的回答重點記成一則筆記，掛在同一個數字上。
+    do: { intent: note.create, data: { anchor: "$steps.mark.anchor", body: 逾期的定義要寫在這一頁的註腳。 } }
+    expect:
+      - fact: { type: note.created, where: { "subject.anchor": "$steps.mark.anchor", "data.version": 1 } }
+
+  - id: paul_edit
+    say: Paul 補了一句。
+    do: { intent: note.edit, data: { note: "$steps.paul_note.note", body: 逾期的定義要寫在這一頁的註腳，並標明含上週延續的件數。 } }
+    expect:
+      - fact: { type: note.edited, where: { "data.version": 2, "data.previous_version": 1 } }
+
+  - id: stale_edit
+    say: 另一個寫入者拿著 Paul 修改之前的 seq 來改同一則筆記。它必須被拒絕，不能蓋掉 Paul 剛寫的內容。
+    do:
+      intent: note.edit
+      data: { note: "$steps.paul_note.note", body: 這段文字不應該被寫進去。 }
+      base_seq: "$steps.paul_note.seq"
+    expect:
+      - fact: { type: intent.rejected, where: { "data.intent": note.edit, "data.reason": stale_base } }
+      - fact: { type: note.edited, absent: true }
+      - file: { path: "{meetingDir}/notes/n_0001.md", contains: 標明含上週延續的件數, not_contains: 這段文字不應該被寫進去 }
+      - invariant: { id: I9 }

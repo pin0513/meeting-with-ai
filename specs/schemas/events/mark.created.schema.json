@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mark.created 的 data",
+  "description": "在一個元素上建立標記。定位點 id 在 subject.anchor。",
+  "type": "object",
+  "required": [
+    "anchor"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "anchor": {
+      "description": "完整的定位點。",
+      "$ref": "../anchor.schema.json"
+    },
+    "label": {
+      "description": "標記的短標籤。",
+      "type": "string"
+    }
+  }
+}

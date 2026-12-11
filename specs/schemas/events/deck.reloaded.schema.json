@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck.reloaded 的 data",
+  "description": "owner 手動載入新版來源完成。各定位點與修訂的個別結果另由 anchor.* 與 rev.* 的 fact 記錄。",
+  "type": "object",
+  "required": [
+    "from_rev",
+    "to_rev",
+    "snapshot",
+    "checkpoint",
+    "marks",
+    "revisions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "from_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "to_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "snapshot": {
+      "$ref": "../common.schema.json#/$defs/portable_path"
+    },
+    "checkpoint": {
+      "description": "reload 前自動建立的 checkpoint；整次 reload 可據此還原。",
+      "$ref": "../common.schema.json#/$defs/checkpoint_id"
+    },
+    "marks": {
+      "description": "標記守恆：total = rebound + ambiguous + orphaned。",
+      "type": "object",
+      "required": [
+        "total",
+        "rebound",
+        "ambiguous",
+        "orphaned"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rebound": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orphaned": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "revisions": {
+      "type": "object",
+      "required": [
+        "total",
+        "rebased",
+        "absorbed",
+        "conflicted",
+        "orphaned"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rebased": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "absorbed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "conflicted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orphaned": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

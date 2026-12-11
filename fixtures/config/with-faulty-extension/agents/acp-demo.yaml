@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# acp-demo：app 內建的模擬 AI（示範模式，docs/14 E7）。真的走 ACP 與 app 的工具（MCP），但回答是固定規則，不連網、不呼叫模型、不花錢。
+# 指令 mwai-demo-agent 由 app 換成內建的 packages/shell-electron/demo-agent/demo-acp-agent.mjs（用 Electron 執行檔跑成 Node）。
+schema: mwai.config.agent/1
+id: acp-demo
+adapter: acp
+display: 模擬 AI（示範模式）
+simulated: true
+command:
+  argv: [mwai-demo-agent]
+
+permissions:
+  fs_read: ["."]
+  fs_write: []
+  tools: by_role
+
+requires: []
+
+provides:
+  delivery: push
+  streaming: true
+  cancel: true
+  resume: false
+  draft_copy: false
+
+detect:
+  builtin: true
+
+install:
+  needs_consent: true
+  steps: []
+  manual: []
+
+verify:
+  builtin: true
+
+fallback:
+  disables: [ask, quick_actions]
+  message: 模擬 AI 沒有啟動。按「重新啟動」再試一次。

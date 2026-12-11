@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>A3 播放中 · 1920 × 1080</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</head>
+<body>
+<div class="mw-part" data-part="W1080Playing"><div style="width: 1920px; height: 1080px; overflow: hidden">
+  <div class="mw-part" data-part="W720Playing"><div style="width: 1920px; height: 1080px; box-sizing: border-box; background: #000000; position: relative; overflow: hidden; font-family: Inter, 'Noto Sans TC', sans-serif">
+  <div class="mw-part" data-part="Slide"><div style="width: 100%; aspect-ratio: 16 / 9; box-sizing: border-box; background: #FBFAF7; color: #1C2024; font-family: Inter, 'Noto Sans TC', sans-serif; padding: 40px 56px; display: flex; flex-direction: column; gap: 22px; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5B6470; letter-spacing: .04em">
+    <span>樣本投影片 · Q4 專案進度</span>
+    <span>03 / 24</span>
+  </div>
+
+  <div style="display: flex; align-items: flex-start; gap: 12px">
+    <h1 style="margin: 0; font-size: 36px; line-height: 1.25; font-weight: 700">風險明細：三項逾期要在本週決定</h1>
+    
+  </div>
+
+  <div style="display: flex; flex-direction: column; border: 1px solid #D9D5CC; border-radius: 10px; overflow: hidden; font-size: 19px">
+    <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; background: #EFECE5; font-size: 14px; font-weight: 600; color: #3C444E">
+      <span style="padding: 12px 18px">項目</span>
+      <span style="padding: 12px 18px">負責</span>
+      <span style="padding: 12px 18px">狀態</span>
+      <span style="padding: 12px 18px">逾期</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; border-top: 1px solid #D9D5CC; align-items: center">
+      <span style="padding: 14px 18px; font-weight: 600">權限審查</span>
+      <span style="padding: 14px 18px">平台組</span>
+      <span style="padding: 14px 18px">進行中</span>
+      
+        <span style="padding: 14px 18px">逾期 12 件</span>
+      
+      
+      
+    </div>
+
+    
+      <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; border-top: 1px solid #D9D5CC; align-items: center">
+        <span style="padding: 14px 18px; font-weight: 600">報表匯出</span>
+        <span style="padding: 14px 18px">報表組</span>
+        <span style="padding: 14px 18px">待排程</span>
+        <span style="padding: 14px 18px">逾期 5 件</span>
+      </div>
+    
+    
+
+    <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; border-top: 1px solid #D9D5CC; align-items: center">
+      <span style="padding: 14px 18px; font-weight: 600">表單流程</span>
+      <span style="padding: 14px 18px">表單組</span>
+      <span style="padding: 14px 18px">已完成</span>
+      <span style="padding: 14px 18px; display: flex; align-items: center; gap: 10px">無
+        
+      </span>
+    </div>
+  </div>
+
+  <p style="margin: 0; font-size: 16px; color: #3C444E; max-width: 760px">本頁數字為樣本資料，用來示範標記、提問與修改。</p>
+</div></div>
+  <a href="W720Mark.html" data-board="W720Mark" aria-label="叫出小助手" style="position: absolute; right: 20px; bottom: 20px; width: 48px; height: 48px; border-radius: 50%; background: #1A1D21; border: 2px solid #F5A524; box-shadow: 0 8px 24px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; text-decoration: none">
+    <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #F5A524"></span>
+  </a>
+</div></div>
+</div></div>
+<script>
+(function () {
+  if (window.parent === window) return;
+  var say = function (m) { m.source = 'mwai-canvas'; window.parent.postMessage(m, '*'); };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-board]') : null;
+    if (!a) return;
+    e.preventDefault();
+    say({ type: 'goto', board: a.getAttribute('data-board') });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') say({ type: 'esc' });
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      var t = e.target && e.target.tagName;
+      if (t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') say({ type: 'step', dir: e.key === 'ArrowLeft' ? -1 : 1 });
+    }
+  });
+})();
+</script>
+</body>
+</html>

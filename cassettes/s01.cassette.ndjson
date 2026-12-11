@@ -1,0 +1,5 @@
+{"kind":"header","schema":"mwai.cassette/1","adapter":"mock","cli":{"name":"handwritten","version":null},"tool_surface_sha256":"3c72665952d1b82f31f52501c7e0bedb3defd59bafa02329ae7b307299b3a733","recorded_at":"2026-12-07T12:00:00+08:00","scenario":"s01-open-and-present"}
+{"kind":"input","turn":1,"match":{"trigger":"agent.kickoff"}}
+{"kind":"output","turn":1,"at_ms":120,"event":{"type":"tool_call","tool":"deck_outline","args":{}}}
+{"kind":"output","turn":1,"at_ms":480,"event":{"type":"tool_call","tool":"agent_ready","args":{"base_seq":"$head","role":"回答與會者對投影片的提問、記錄、提出修改建議","context":"讀了投影片大綱（12 頁）與 MEETING.md","capability":"能讀大綱與單頁內容、搜尋投影片、記筆記、提出修改；不能直接改來源檔","assumptions":["這是每週的專案週會"],"blockers":[],"next":"等待主持人開始會議"}}}
+{"kind":"output","turn":1,"at_ms":500,"event":{"type":"completed","stop":"end"}}

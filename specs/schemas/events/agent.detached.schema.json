@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent.detached 的 data",
+  "description": "一個 AI session 離線。",
+  "type": "object",
+  "required": [
+    "agent",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "agent": {
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "reason": {
+      "enum": [
+        "user",
+        "meeting_closed",
+        "error",
+        "timeout"
+      ]
+    }
+  }
+}

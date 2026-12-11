@@ -1,0 +1,4 @@
+{"kind":"header","schema":"mwai.cassette/1","adapter":"mock","cli":{"name":"handwritten","version":null},"tool_surface_sha256":"3c72665952d1b82f31f52501c7e0bedb3defd59bafa02329ae7b307299b3a733","recorded_at":"2026-12-07T12:00:00+08:00","scenario":"s16-configurable-by-files"}
+{"kind":"input","turn":1,"match":{"trigger":"ai.asked","role":"responder","quick_action":"risk"}}
+{"kind":"output","turn":1,"at_ms":400,"event":{"type":"delta","text":"這一頁的三個風險：一、數據來源只有一週；二、沒有對照組；三、結論依賴單一指標。"}}
+{"kind":"output","turn":1,"at_ms":900,"event":{"type":"completed","stop":"end"}}

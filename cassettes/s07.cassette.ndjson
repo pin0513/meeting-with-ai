@@ -1,0 +1,9 @@
+{"kind":"header","schema":"mwai.cassette/1","adapter":"mock","cli":{"name":"handwritten","version":null},"tool_surface_sha256":"3c72665952d1b82f31f52501c7e0bedb3defd59bafa02329ae7b307299b3a733","recorded_at":"2026-12-07T12:00:00+08:00","scenario":"s07-ai-propose-accept-restore"}
+{"kind":"input","turn":1,"match":{"trigger":"ai.asked","role":"editor","text_contains":"含上週延續 5 件"}}
+{"kind":"output","turn":1,"at_ms":300,"event":{"type":"tool_call","tool":"rev_propose","args":{"base_seq":"$head","summary":"在逾期件數旁標明含上週延續的件數","ops":[{"op":"set_text","target":{"anchor":"a_0001"},"before":"逾期 12 件","after":"逾期 12 件（含上週延續 5 件）"}]}}}
+{"kind":"output","turn":1,"at_ms":420,"event":{"type":"delta","text":"已提出修改提案，等主持人接受後生效。"}}
+{"kind":"output","turn":1,"at_ms":450,"event":{"type":"completed","stop":"end"}}
+{"kind":"input","turn":2,"match":{"trigger":"ai.asked","role":"editor","text_contains":"再精簡一點"}}
+{"kind":"output","turn":2,"at_ms":280,"event":{"type":"tool_call","tool":"rev_propose","args":{"base_seq":19,"summary":"精簡逾期件數的說明","ops":[{"op":"set_text","target":{"anchor":"a_0001"},"before":"逾期 12 件（含上週延續 5 件）","after":"逾期 12 件（延續 5）"}]}}}
+{"kind":"output","turn":2,"at_ms":400,"event":{"type":"delta","text":"提案被拒絕：投影片在我讀取之後被改過，需要先讀新的事件再重提。"}}
+{"kind":"output","turn":2,"at_ms":420,"event":{"type":"completed","stop":"end"}}

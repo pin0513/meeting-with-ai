@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "修訂操作（revision op）",
+  "description": "一筆修訂由一個以上的操作組成。操作種類是封閉集合，每筆都帶 before 與 after，才能在來源 HTML 重新產生後逐筆判斷：來源的值等於 before 就重新套用、等於 after 就標記為已吸收、兩者皆非就是衝突。before 與 after 一律以靜態文件樹的值為準，已遮掉 deck profile 宣告的 volatile。",
+  "oneOf": [
+    { "$ref": "#/$defs/set_text" },
+    { "$ref": "#/$defs/set_attr" },
+    { "$ref": "#/$defs/set_style" },
+    { "$ref": "#/$defs/set_class" },
+    { "$ref": "#/$defs/replace_html" },
+    { "$ref": "#/$defs/insert_node" },
+    { "$ref": "#/$defs/remove_node" },
+    { "$ref": "#/$defs/move_node" },
+    { "$ref": "#/$defs/set_css_rule" }
+  ],
+  "$defs": {
+    "op_name": {
+      "enum": ["set_text", "set_attr", "set_style", "set_class", "replace_html", "insert_node", "remove_node", "move_node", "set_css_rule"]
+    },
+    "target": {
+      "description": "被操作的節點，以定位點 id 指定。該定位點必須已由 mark.created 建立，或列在同一筆 rev.proposed 的 data.anchors 內。rev.propose 意圖與 rev_propose 工具收到的 anchor 另外接受兩種寫法：完整的定位點物件，或 { slide, text, nth }（頁碼加元素裡的一段原文）。引擎在工作副本找出元素：那個元素已經有定位點（標記或同一版先前的修訂）就沿用它的 id，否則配一個新 id 放進這筆修訂的 data.anchors。寫進記錄的 rev.proposed 一律是定位點 id；沿用同一個 id，過期判斷（I9）才看得出兩筆修改動到同一個元素。這個 schema 驗證的是轉換之後的操作。",
+      "type": "object",
+      "required": ["anchor"],
+      "additionalProperties": false,
+      "properties": { "anchor": { "$ref": "common.schema.json#/$defs/anchor_id" } }
+    },
+    "position": {
+      "description": "節點在父層中的位置。parent 是父節點的定位點 id，index 是在父層子節點中的位置（從 0 起算）。",
+      "type": "object",
+      "required": ["parent", "index"],
+      "additionalProperties": false,
+      "properties": {
+        "parent": { "$ref": "common.schema.json#/$defs/anchor_id" },
+        "index": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "nullable_string": { "type": ["string", "null"] },
+    "set_text": {
+      "type": "object",
+      "required": ["op", "target", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "set_text" },
+        "target": { "$ref": "#/$defs/target" },
+        "before": { "type": "string" },
+        "after": { "type": "string" }
+      }
+    },
+    "set_attr": {
+      "description": "before 或 after 為 null 表示該屬性不存在。",
+      "type": "object",
+      "required": ["op", "target", "name", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "set_attr" },
+        "target": { "$ref": "#/$defs/target" },
+        "name": { "type": "string", "minLength": 1, "not": { "enum": ["style", "class"] } },
+        "before": { "$ref": "#/$defs/nullable_string" },
+        "after": { "$ref": "#/$defs/nullable_string" }
+      }
+    },
+    "set_style": {
+      "description": "改一個行內樣式屬性。before 或 after 為 null 表示該屬性沒有設定。",
+      "type": "object",
+      "required": ["op", "target", "prop", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "set_style" },
+        "target": { "$ref": "#/$defs/target" },
+        "prop": { "description": "CSS 屬性名稱（連字號寫法），例如 font-size。", "type": "string", "pattern": "^(--)?[a-z][a-z0-9-]*$" },
+        "before": { "$ref": "#/$defs/nullable_string" },
+        "after": { "$ref": "#/$defs/nullable_string" }
+      }
+    },
+    "set_class": {
+      "description": "before 與 after 是完整的 class 清單（已遮掉 volatile class）。",
+      "type": "object",
+      "required": ["op", "target", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "set_class" },
+        "target": { "$ref": "#/$defs/target" },
+        "before": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "after": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
+      }
+    },
+    "replace_html": {
+      "description": "取代節點的 innerHTML。",
+      "type": "object",
+      "required": ["op", "target", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "replace_html" },
+        "target": { "$ref": "#/$defs/target" },
+        "before": { "$ref": "common.schema.json#/$defs/content" },
+        "after": { "$ref": "common.schema.json#/$defs/content" }
+      }
+    },
+    "insert_node": {
+      "description": "在 at 指定的位置插入新節點。before 固定為 null；after 是新節點的 outerHTML。",
+      "type": "object",
+      "required": ["op", "at", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "insert_node" },
+        "at": { "$ref": "#/$defs/position" },
+        "before": { "type": "null" },
+        "after": { "$ref": "common.schema.json#/$defs/content" }
+      }
+    },
+    "remove_node": {
+      "description": "移除節點。before 是被移除節點的 outerHTML；after 固定為 null；at 記下原本的位置，還原時據此插回。",
+      "type": "object",
+      "required": ["op", "target", "at", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "remove_node" },
+        "target": { "$ref": "#/$defs/target" },
+        "at": { "$ref": "#/$defs/position" },
+        "before": { "$ref": "common.schema.json#/$defs/content" },
+        "after": { "type": "null" }
+      }
+    },
+    "move_node": {
+      "description": "搬移節點。before 與 after 是搬移前後的位置。",
+      "type": "object",
+      "required": ["op", "target", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "move_node" },
+        "target": { "$ref": "#/$defs/target" },
+        "before": { "$ref": "#/$defs/position" },
+        "after": { "$ref": "#/$defs/position" }
+      }
+    },
+    "set_css_rule": {
+      "description": "改引擎自有樣式表中的一條規則（不改投影片原有的樣式表）。before 或 after 為 null 表示該宣告不存在。",
+      "type": "object",
+      "required": ["op", "selector", "prop", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "const": "set_css_rule" },
+        "selector": { "type": "string", "minLength": 1 },
+        "media": { "description": "所屬的 @media 條件；不在 @media 內時省略。", "type": "string", "minLength": 1 },
+        "prop": { "type": "string", "pattern": "^(--)?[a-z][a-z0-9-]*$" },
+        "before": { "$ref": "#/$defs/nullable_string" },
+        "after": { "$ref": "#/$defs/nullable_string" }
+      }
+    }
+  }
+}

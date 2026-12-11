@@ -1,0 +1,96 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AiWindow.dc.html": { "expand": "fill", "h": 900, "title": "A7 常駐 AI 視窗", "w": 1440, "x": 3040, "y": 1200 },
+    "Assistant.dc.html": { "h": 470, "title": "元件：小助手", "w": 88, "x": 5920, "y": 2400 },
+    "ConfigMap.dc.html": { "expand": "fill", "h": 900, "title": "A10 設定檔地圖", "w": 1440, "x": 1520, "y": 2400 },
+    "Main.dc.html": { "expand": "fill", "h": 900, "is_interactive": true, "title": "A1 會議準備", "w": 1440, "x": 0, "y": 0 },
+    "Mark.dc.html": { "expand": "fill", "h": 900, "is_interactive": true, "title": "A4 選取與標記", "w": 1440, "x": 4560, "y": 0 },
+    "Notes.dc.html": { "expand": "fill", "h": 900, "title": "A5 筆記抽屜", "w": 1440, "x": 0, "y": 1200 },
+    "Playing.dc.html": { "expand": "fill", "h": 900, "is_interactive": true, "title": "A3 播放中", "w": 1440, "x": 3040, "y": 0 },
+    "Preflight.dc.html": { "expand": "fill", "h": 900, "is_interactive": true, "title": "A2 環境檢查", "w": 1440, "x": 1520, "y": 0 },
+    "Reload.dc.html": { "expand": "fill", "h": 900, "title": "A9 Hot reload 預演報告", "w": 1440, "x": 0, "y": 2400 },
+    "Review.dc.html": { "expand": "fill", "h": 900, "title": "A11 會後處理", "w": 1440, "x": 3040, "y": 2400 },
+    "Slide.dc.html": { "h": 720, "title": "元件：樣本投影片", "w": 1280, "x": 4560, "y": 2400 },
+    "Style.dc.html": { "expand": "fill", "h": 900, "title": "A6 即時改樣式", "w": 1440, "x": 1520, "y": 1200 },
+    "Timeline.dc.html": { "expand": "fill", "h": 900, "title": "A8 時間軸與還原", "w": 1440, "x": 4560, "y": 1200 },
+    "Answers.dc.html": { "expand": "fill", "h": 1080, "is_interactive": true, "title": "A12 回答與出處", "w": 1440, "x": 0, "y": 3800 },
+    "AnswerJump.dc.html": { "expand": "fill", "h": 900, "is_interactive": true, "title": "A13 點連結之後", "w": 1440, "x": 1520, "y": 3800 },
+    "ContextPreview.dc.html": { "expand": "fill", "h": 900, "title": "A14 會前資料的預覽", "w": 1440, "x": 3040, "y": 3800 },
+    "ContextSetup.dc.html": { "expand": "fill", "h": 900, "title": "A15 會議準備：會前資料", "w": 1440, "x": 4560, "y": 3800 },
+    "Briefing.dc.html": { "expand": "fill", "h": 900, "title": "A16 會前重點摘要", "w": 1440, "x": 6080, "y": 3800 },
+    "W720Playing.dc.html": { "h": 720, "title": "A3 播放中 · 1280 × 720", "w": 1280, "x": 0, "y": 5380 },
+    "W720Mark.dc.html": { "h": 720, "title": "A4 選取與標記 · 1280 × 720", "w": 1280, "x": 1360, "y": 5380 },
+    "W720Notes.dc.html": { "h": 720, "title": "A5 筆記抽屜 · 1280 × 720", "w": 1280, "x": 2720, "y": 5380 },
+    "W720AiWindow.dc.html": { "h": 720, "title": "A7 AI 視窗 · 1280 × 720", "w": 1280, "x": 4080, "y": 5380 },
+    "WOverlay.dc.html": { "h": 563, "title": "A5 筆記抽屜 · 視窗太窄時蓋在投影片上", "w": 1000, "x": 5440, "y": 5380 },
+    "W1080Playing.dc.html": { "h": 1080, "title": "A3 播放中 · 1920 × 1080", "w": 1920, "x": 0, "y": 6400 },
+    "W1080Mark.dc.html": { "h": 1080, "title": "A4 選取與標記 · 1920 × 1080", "w": 1920, "x": 2000, "y": 6400 },
+    "W1080Notes.dc.html": { "h": 1080, "title": "A5 筆記抽屜 · 1920 × 1080", "w": 1920, "x": 4000, "y": 6400 },
+    "W1080AiWindow.dc.html": { "h": 1080, "title": "A7 AI 視窗 · 1920 × 1080", "w": 1920, "x": 6000, "y": 6400 }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-28T06:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "MeetingWithAI UI 擬稿",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 7520,
+      "text": "回答與出處、會前資料、會前摘要（R26 到 R28）",
+      "x": 0,
+      "y": 3500
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 7920,
+      "text": "螢幕尺寸：1280 × 720 與 1920 × 1080（R29）",
+      "x": 0,
+      "y": 5080
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Preflight.dc.html",
+    "Playing.dc.html",
+    "Mark.dc.html",
+    "Notes.dc.html",
+    "Style.dc.html",
+    "AiWindow.dc.html",
+    "Timeline.dc.html",
+    "Reload.dc.html",
+    "ConfigMap.dc.html",
+    "Review.dc.html",
+    "Slide.dc.html",
+    "Assistant.dc.html",
+    "Answers.dc.html",
+    "AnswerJump.dc.html",
+    "ContextPreview.dc.html",
+    "ContextSetup.dc.html",
+    "Briefing.dc.html",
+    "W720Playing.dc.html",
+    "W720Mark.dc.html",
+    "W720Notes.dc.html",
+    "W720AiWindow.dc.html",
+    "WOverlay.dc.html",
+    "W1080Playing.dc.html",
+    "W1080Mark.dc.html",
+    "W1080Notes.dc.html",
+    "W1080AiWindow.dc.html"
+  ],
+  "pages": [],
+  "title": "MeetingWithAI UI 擬稿"
+}

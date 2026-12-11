@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "intent.rejected 的 data",
+  "description": "一個 intent 被拒絕。安全類 intent 不會出現在這裡。",
+  "type": "object",
+  "required": [
+    "intent",
+    "intent_id",
+    "reason",
+    "message"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "intent": {
+      "$ref": "../common.schema.json#/$defs/event_type"
+    },
+    "intent_id": {
+      "$ref": "../common.schema.json#/$defs/ulid"
+    },
+    "reason": {
+      "description": "stale_base：帶的 base 已過期且無法 rebase；unauthorized：沒有 token 或 token 錯誤；guard_rejected：標 guard 的 middleware 拒絕、逾時或丟出例外；feature_disabled：所需功能因外部依賴缺少而停用；unsupported_type：會前資料的檔案種類不在 app.yaml 的 context.accept 裡；too_large：超過大小上限。",
+      "enum": [
+        "stale_base",
+        "phase_not_allowed",
+        "schema_invalid",
+        "permission_denied",
+        "unauthorized",
+        "guard_rejected",
+        "feature_disabled",
+        "unsupported_type",
+        "too_large",
+        "not_found",
+        "duplicate"
+      ]
+    },
+    "message": {
+      "description": "給人看的說明，含下一步。",
+      "type": "string"
+    },
+    "by": {
+      "description": "拒絕它的擴充 id；由引擎本身拒絕時省略。",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hotkeys.yaml",
+  "description": "動作 → 按鍵。範圍分全域（app 不在前景也有效）與 app 內。按鍵用抽象修飾鍵 Mod 書寫，由 env.<os>.yaml 的 modifiers 對應到各平台的實際按鍵；兩個平台確實需要不同按鍵時，才改寫成各平台分開的物件。",
+  "type": "object",
+  "required": ["schema", "actions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.config.hotkeys/1" },
+    "actions": {
+      "description": "鍵是動作 id。",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
+      "additionalProperties": { "$ref": "#/$defs/action" }
+    }
+  },
+  "$defs": {
+    "combo": {
+      "description": "按鍵組合，以 + 連接，例如 Mod+Shift+Space。修飾鍵可用 Mod、Ctrl、Alt、Shift、Meta。",
+      "type": "string",
+      "pattern": "^((Mod|Ctrl|Alt|Shift|Meta)\\+)*([A-Z0-9]|F[0-9]{1,2}|Space|Enter|Escape|Tab|Backspace|Delete|Left|Right|Up|Down|PageUp|PageDown|Home|End|Comma|Period|Slash|Backquote|Minus|Equal)$"
+    },
+    "action": {
+      "type": "object",
+      "required": ["scope", "keys", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "scope": { "enum": ["global", "app"] },
+        "label": { "description": "顯示在設定畫面的說明。", "type": "string", "minLength": 1 },
+        "keys": {
+          "description": "null 表示不綁定按鍵。",
+          "oneOf": [
+            { "$ref": "#/$defs/combo" },
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["darwin", "win32"],
+              "additionalProperties": false,
+              "properties": {
+                "darwin": { "oneOf": [{ "$ref": "#/$defs/combo" }, { "type": "null" }] },
+                "win32": { "oneOf": [{ "$ref": "#/$defs/combo" }, { "type": "null" }] }
+              }
+            }
+          ]
+        },
+        "intent": { "description": "按下後發出的 intent。與 ui 二擇一。", "$ref": "../common.schema.json#/$defs/event_type" },
+        "data": { "description": "intent 的 data。", "type": "object" },
+        "ui": { "description": "按下後執行的畫面指令（不產生 intent），例如切換小助手顯示。與 intent 二擇一。", "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$" }
+      },
+      "oneOf": [{ "required": ["intent"] }, { "required": ["ui"] }]
+    }
+  }
+}

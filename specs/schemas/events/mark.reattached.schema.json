@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mark.reattached 的 data",
+  "description": "人在待安置匣把一個標記重新指到元素上。",
+  "type": "object",
+  "required": [
+    "from_status",
+    "anchor"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "from_status": {
+      "enum": [
+        "ambiguous",
+        "not_found"
+      ]
+    },
+    "candidate_index": {
+      "description": "從候選清單點選時，是第幾個候選（從 0 起算）。",
+      "type": "integer",
+      "minimum": 0
+    },
+    "anchor": {
+      "description": "重新指定後的完整定位點。",
+      "$ref": "../anchor.schema.json"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "engine.started 的 data",
+  "description": "引擎行程每次啟動並開啟這場會議時寫入。",
+  "type": "object",
+  "required": [
+    "engine_version",
+    "shell",
+    "platform",
+    "last_seq"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "engine_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "shell": {
+      "description": "啟動引擎的殼層。",
+      "enum": [
+        "electron",
+        "tauri",
+        "headless"
+      ]
+    },
+    "platform": {
+      "enum": [
+        "darwin",
+        "win32",
+        "linux"
+      ]
+    },
+    "last_seq": {
+      "description": "啟動時記錄檔內最後一筆的 seq；新記錄檔為 1（log.opened）。",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

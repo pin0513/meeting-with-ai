@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合成樣本：固定舞台自己縮放、點一下翻頁</title>
+<!-- 合成樣本（M3B）第 2 版：第 3 頁在「風險」前插入一個區塊；第 4 頁表格最前面插入「編號」欄；第 5 頁改一個字。
+     第 1 版的說明：重現真簡報試用時遇到的翻頁機制，不含真簡報的內容：
+     固定 1280×720 的 #deck，由簡報自己的 script 依視窗縮放（fit）；.slide 以 class on 切換；
+     鍵盤翻頁之外，點畫面右半邊下一頁、左半邊上一頁；頁碼 .pg 由 script 填入；第 4 頁有表格。 -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#2A3240;font-family:sans-serif;color:#17202B}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#deck{width:1280px;height:720px;position:relative;transform-origin:center center}
+.slide{position:absolute;inset:0;background:#F6F7F9;padding:52px 64px 48px;display:none;flex-direction:column;overflow:hidden}
+.slide.on{display:flex}
+h1{font-size:52px}
+h2{font-size:38px;margin-bottom:12px}
+p,li,td,th{font-size:22px;line-height:1.6}
+table{border-collapse:collapse;margin-top:16px}
+td,th{border:1px solid #C9D0DA;padding:8px 14px;text-align:left}
+.pg{position:absolute;right:28px;bottom:16px;font-size:14px;color:#4A5565}
+</style>
+</head>
+<body>
+<div id="stage"><div id="deck">
+<section class="slide">
+ <h1>季度回顧樣本</h1>
+ <p>這一份是合成的樣本簡報</p>
+ <span class="pg"></span>
+</section>
+<section class="slide">
+ <h2>第二頁：本季目標</h2>
+ <p>目標一：推出兩個新功能</p>
+ <p>目標二：客訴降到每週三件以下</p>
+ <span class="pg"></span>
+</section>
+<section class="slide">
+ <h2>第三頁：進度摘要</h2>
+ <p class="lead">上半季完成五項，下半季還有三項。</p>
+ <div class="callout">第二版新增：本週補上兩台測試機。</div>
+ <p>風險：測試環境不穩定</p>
+ <span class="pg"></span>
+</section>
+<section class="slide">
+ <h2>第四頁：本週分工</h2>
+ <table>
+  <tr><th>編號</th><th>項目</th><th>負責人</th><th>截止日</th></tr>
+  <tr><td>1</td><td>設計稿</td><td>小美</td><td>週一</td></tr>
+  <tr><td>2</td><td>後端介面</td><td>阿哲</td><td>週三</td></tr>
+  <tr><td>3</td><td>部署到測試站</td><td>小芳</td><td>週五</td></tr>
+ </table>
+ <span class="pg"></span>
+</section>
+<section class="slide">
+ <h2>第五頁：下一步</h2>
+ <p>先補測試環境，再排下半季的四項。</p>
+ <span class="pg"></span>
+</section>
+<section class="slide">
+ <h2>第六頁：謝謝</h2>
+ <p>問題與討論</p>
+ <span class="pg"></span>
+</section>
+</div></div>
+<script>
+(function(){
+ const sl=[...document.querySelectorAll('.slide')];let cur=0;
+ sl.forEach((x,i)=>{const p=x.querySelector('.pg');if(p)p.textContent=(i+1)+' / '+sl.length;});
+ function go(i){cur=Math.max(0,Math.min(sl.length-1,i));sl.forEach((x,k)=>x.classList.toggle('on',k===cur));history.replaceState(null,'','#'+(cur+1));}
+ document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','ArrowDown'].includes(e.key)){e.preventDefault();go(cur+1)}else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key==='Home')go(0);else if(e.key==='End')go(sl.length-1);});
+ document.addEventListener('click',e=>{if(e.clientX>innerWidth/2)go(cur+1);else go(cur-1)});
+ function fit(){const k=Math.min(innerWidth/1280,innerHeight/720);document.getElementById('deck').style.transform='scale('+k+')';}
+ addEventListener('resize',fit);fit();
+ go((parseInt(location.hash.slice(1))||1)-1);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s03-setup-roles-kickoff
+title: setup 設定角色與 context，kickoff 回報六項
+summary: Paul 在會議準備階段指定 AI 的角色、補上會議背景、貼上前一個工作階段的交接內容；AI 啟動後回報 kickoff 六項。角色、context 與 kickoff 內容全部來自定義檔，不是寫死在程式裡。
+covers:
+  invariants: [I13]
+  requirements: [R02, R08, R18]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  agent: { adapter: mock, cassette: cassettes/s03.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T09:40:00+08:00" }
+  ids: { seed: 3 }
+  meeting: { phase: setup }
+steps:
+  - id: pick_roles
+    say: Paul 指定這場會議的 AI 只擔任即時問答與會議記錄，不做修改。
+    do: { intent: config.set, data: { file: meeting.yaml, path: agents.0.roles, value: [responder, scribe] } }
+    expect:
+      - fact: { type: config.changed, where: { "data.file": meeting.yaml, "data.layer": meeting, "data.path": agents.0.roles } }
+      - file: { path: "{meetingDir}/meeting.yaml", contains: [responder, scribe] }
+
+  - id: write_context
+    say: Paul 用自己的編輯器在 MEETING.md 補上背景。app 監看到檔案改變並吸收進來。
+    do:
+      fs: write
+      path: "{meetingDir}/MEETING.md"
+      content: |
+        ---
+        schema: mwai.meeting-context/1
+        files: []
+        urls: []
+        repos: []
+        ---
+
+        逾期的定義包含從上週延續下來的工單。
+    expect:
+      - fact: { type: config.changed, where: { "data.file": MEETING.md, "data.layer": meeting, "actor.via": file } }
+
+  - id: paste_handoff
+    say: Paul 把上一個工作階段留下的交接內容貼進會議準備畫面。
+    via: ui
+    do:
+      ui: type
+      target: { widget: setup, part: handoff_paste }
+      text: 上一個工作階段已產生 12 頁週報；第 1 頁的逾期件數含上週延續的 5 件。
+      submit: true
+    expect:
+      - file: { path: "{meetingDir}/handoff/handoff.md", contains: 上週延續的 5 件 }
+      - file: { path: "{meetingDir}/handoff/meta.json", json: { state: queued, source: paste } }
+
+  - id: prepare
+    say: 進入準備階段，生效的設定被凍結，每個值都記下來自哪個檔案。
+    do: { intent: meeting.phase.advance, data: { to: prepare } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": prepare } }
+      - file: { path: "{meetingDir}/config.resolved.json", contains: [roles/responder.md, roles/scribe.md] }
+
+  - id: attach
+    say: app 啟動 AI session，並依設定交給它兩個角色。
+    do: { intent: agent.attach, data: { agent: ai } }
+    expect:
+      - fact: { type: agent.attached, where: { "data.agent": ai, "data.roles": { length: 2 } } }
+
+  - id: kickoff
+    say: app 把角色說明、會議背景與交接內容交給 AI；AI 回報六項。
+    do: { intent: agent.kickoff, data: { agent: ai } }
+    expect:
+      # kickoff 只開一輪，用 roles 第一個角色（這裡是 responder）的 session（docs/07「Kickoff」）
+      - fact: { type: ai.turn.started, where: { "data.role": responder, "data.trigger.type": agent.kickoff } }
+      - fact:
+          type: agent.ready
+          where:
+            "data.role": { exists: true }
+            "data.context": { matches: "MEETING\\.md" }
+            "data.capability": { exists: true }
+            "data.assumptions": { exists: true }
+            "data.blockers": { length: 0 }
+            "data.next": { exists: true }
+      - state: { path: agents.ai.status, equals: ready }
+
+  - id: show_report
+    say: 會議準備畫面列出 AI 回報的六項，Paul 看過才開始。
+    via: ui
+    do: { ui: click, target: { widget: setup, part: kickoff_report } }
+    expect:
+      - ui: { widget: setup, part: kickoff_report, labels: [role, context, capability, assumptions, blockers, next] }
+      - invariant: { id: I13 }
+
+  - id: ready
+    say: 準備完成。
+    do: { intent: meeting.phase.advance, data: { to: ready } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.from": prepare, "data.to": ready } }

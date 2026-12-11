@@ -1,0 +1,109 @@
+{
+  "settings": {
+    "actions_file": "specs/config-defaults/quick-actions.yaml",
+    "limits": {
+      "maxBudgetUsd": 0.07,
+      "maxTurns": 8
+    },
+    "total_cap_usd": 0.24,
+    "templates_in_effect": {
+      "question": "草稿",
+      "exclaim": "草稿",
+      "why": "草稿",
+      "how-to-better": "草稿"
+    }
+  },
+  "config_errors": [],
+  "presses": [
+    {
+      "button": "how-to-better",
+      "role": "editor",
+      "prompt": "與會者想知道第 2 頁「示範指標」的「示範結案率 58%」（空白表示沒有選取）可以怎麼改善。與會者的話：「請直接改第 2 頁的標題，讓人看得出這是結案率」（空白表示沒有）。可以提出你自己的建議，並與投影片上的事實分開標示：回答分兩段，第一段標題「投影片上的事實」，只寫投影片上寫的內容並附頁碼；第二段標題「我的建議」，最多三點，每點一句並附理由，投影片上沒有的建議也可以提。不要把建議寫成投影片上的事實。只有在與會者的話明確要求修改投影片時，才用 rev_propose 提出一筆修改提案。",
+      "stop": "end",
+      "duration_ms": 9439,
+      "answer": "我已依你的要求提出修改提案 r_0001,把第 2 頁標題從「示範指標」改成「示範指標:結案率與逾期工單」。提案目前是 proposed 狀態,是否直接生效由 `ai_revision_policy` 決定。標題保留「逾期工單」,是因為這頁同時列了逾期件數。\n\n**投影片上的事實**\n- 第 2 頁標題是「示範指標」。\n- 第 2 頁列了「示範結案率 58%」和「示範工單 7 件逾期」。\n- 第 2 頁註記:結案率＝本週結案件數 ÷ 本週新開件數,以每週三中午為統計截止。\n\n**我的建議**\n1. 補上目標值或上週數字,例如「目標 70%」或「上週 62%」,因為單看 58% 沒有比較基準,看不出好壞。\n2. 把 58% 換算成實際件數,例如「結案 X / 新開 Y 件」,因為樣本很小時,比率容易誤導。\n3. 把逾期 7 件的原因或負責人寫在結案率旁邊,因為這樣才能對應到要改善的行動。",
+      "answered": null,
+      "tool_calls": [
+        "meeting_snapshot",
+        "deck_slide",
+        "rev_propose"
+      ],
+      "tool_errors": [],
+      "notes_created": [],
+      "proposals": [
+        {
+          "rev": "r_0001",
+          "summary": "第 2 頁標題改為「示範指標:結案率與逾期工單」,讓人一眼看出這頁含結案率。",
+          "ops": [
+            {
+              "op": "set_text",
+              "target": {
+                "anchor": "a_0002"
+              },
+              "before": "示範指標",
+              "after": "示範指標:結案率與逾期工單"
+            }
+          ],
+          "state": "proposed"
+        }
+      ],
+      "work_copy_unchanged": true,
+      "turns_started_after_press": [
+        "editor←ai.asked"
+      ],
+      "spent_usd_so_far": 0.0199
+    }
+  ],
+  "stopped_by_budget": false,
+  "minutes_md": null,
+  "sdk": {
+    "inits": [
+      {
+        "role": "editor",
+        "model": "claude-sonnet-5-5"
+      }
+    ],
+    "results": [
+      {
+        "role": "editor",
+        "subtype": "success",
+        "usage": {
+          "input_tokens": 6,
+          "cache_creation_input_tokens": 2460,
+          "cache_read_input_tokens": 16539,
+          "output_tokens": 809,
+          "output_tokens_details": {
+            "thinking_tokens": 110
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 2460,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 395,
+              "cache_read_input_tokens": 6335,
+              "cache_creation_input_tokens": 459,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 459
+              },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "cost_usd": 0.0198678
+      }
+    ]
+  },
+  "total_cost_usd": 0.0199
+}

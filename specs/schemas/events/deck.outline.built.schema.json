@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck.outline.built 的 data",
+  "description": "大綱建立完成，AI 可用 deck_outline 取用。",
+  "type": "object",
+  "required": [
+    "deck_rev",
+    "slide_count",
+    "outline"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "deck_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "slide_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "outline": {
+      "description": "各頁的索引、穩定鍵與標題。超過 8 KB 時改放 blob。",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "index",
+              "key",
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "section_path": {
+                "description": "長文件用：這一節的標題路徑。",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "$ref": "../common.schema.json#/$defs/blob_ref"
+        }
+      ]
+    }
+  }
+}

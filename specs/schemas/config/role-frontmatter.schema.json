@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "roles/<id>.md 的 frontmatter",
+  "description": "AI 角色定義。frontmatter 決定職責、可發的 intent、可用工具、哪些 fact 進時間軸摘要、哪些 fact 觸發一輪回應；內文是給 AI 的角色說明。事件名稱可用以 .* 結尾的前綴寫法（例如 note.*）。",
+  "type": "object",
+  "required": ["schema", "id", "display", "duty", "intents", "tools", "digest", "triggers"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.config.role/1" },
+    "id": { "description": "必須與檔名（不含副檔名）相同。", "$ref": "../common.schema.json#/$defs/slug" },
+    "display": { "type": "string", "minLength": 1 },
+    "duty": { "description": "一句話的職責。", "type": "string", "minLength": 1 },
+    "intents": {
+      "description": "這個角色可以發出的 intent（透過工具由引擎代發）。",
+      "type": "array",
+      "items": { "$ref": "../common.schema.json#/$defs/event_type" },
+      "uniqueItems": true
+    },
+    "tools": {
+      "description": "這個角色可用的工具（tool-surface.json 的 name）。",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "digest": {
+      "description": "哪些 fact 進入給這個角色的時間軸摘要。",
+      "type": "array",
+      "items": { "$ref": "#/$defs/fact_pattern" },
+      "uniqueItems": true
+    },
+    "triggers": {
+      "description": "哪些 fact 會觸發這個角色的一輪回應。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fact"],
+        "additionalProperties": false,
+        "properties": {
+          "fact": { "$ref": "#/$defs/fact_pattern" },
+          "where": { "description": "鍵是從封包根部算起的點號路徑，值是要相等的值。", "type": "object" },
+          "debounce_ms": { "description": "這段時間內的多筆相符 fact 合併成一輪。", "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "fact_pattern": {
+      "type": "string",
+      "pattern": "^[a-z][a-z_]*(\\.[a-z][a-z_]*)*(\\.\\*)?$"
+    }
+  }
+}

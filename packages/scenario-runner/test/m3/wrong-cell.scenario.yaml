@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../../../../specs/schemas/scenario.schema.json
+# M3 自訂劇情（不是 specs/ 的規格腳本）：對版的核心判準。
+schema: mwai.scenario/1
+id: m3-wrong-cell
+title: 掛錯格的新版不能靜默套用
+summary: 新版把「逾期」那一列拿掉，「逾期 12 件」這幾個字出現在「新進」那一列的本週格。標記在舊版掛的是逾期那一格，新版裡那一格已經不在；引擎必須把標記交給人，跟著它的修訂不能套到別列的同字格子上。另一個沒有變的格子照常重新綁定，當作對照。
+covers:
+  invariants: [I4, I10]
+  requirements: [R24]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  deck_updates: { bad: fixtures/decks/stage-hash-12p.wrong-cell.html }
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 91 }
+  meeting: { phase: live, slide: 3 }
+steps:
+  - id: mark_a
+    say: Paul 標記逾期那一格。
+    do: { intent: mark.create, data: { anchor: { $anchor: { slide: 3, text: "逾期 12 件" } } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3 } }
+
+  - id: mark_b
+    say: 對照組：完成那一格，新版裡沒有變。
+    do: { intent: mark.create, data: { anchor: { $anchor: { slide: 3, text: "完成 31 件" } } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3 } }
+
+  - id: rev_a
+    say: 把逾期那一格標成紅色。
+    do:
+      intent: rev.propose
+      data:
+        summary: 把逾期件數標成紅色
+        ops:
+          - { op: set_style, target: { anchor: "$steps.mark_a.anchor" }, prop: color, before: null, after: "#c0392b" }
+    expect:
+      - fact: { type: rev.proposed }
+
+  - id: apply_a
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.rev_a.rev" } }
+    expect:
+      - fact: { type: rev.applied }
+      - file: { path: "{meetingDir}/work/deck.html", contains: "#c0392b" }
+
+  - id: source_updated
+    say: 來源被重新產生成掛錯格的版本。
+    do: { fs: copy, from: "$fixtures.deck_updates.bad", path: "{source}" }
+    expect:
+      - fact: { type: deck.source.changed }
+
+  - id: dry_run
+    say: 預演報告必須先把它列進待安置，不列進重新套用。
+    via: ui
+    do: { ui: click, target: { widget: deck, part: source_changed_notice } }
+    expect:
+      - ui: { widget: reload_report, visible: true }
+      - ui: { widget: reload_report, part: marks_rebound, badge: 1 }
+      - ui: { widget: reload_report, part: marks_pending, badge: 1 }
+      - ui: { widget: reload_report, part: revisions_rebased, badge: 0 }
+      - fact: { type: deck.reloaded, absent: true }
+
+  - id: reload
+    say: 確認載入。逾期那一格的標記進待安置；紅色不能出現在新進那一列。
+    do: { intent: deck.reload, data: { confirm: true } }
+    expect:
+      - fact:
+          type: deck.reloaded
+          where:
+            "data.marks.total": 2
+            "data.marks.rebound": 1
+            "data.revisions.rebased": 0
+            "data.revisions.absorbed": 0
+      - fact: { type: anchor.rebound, count: 1 }
+      - fact: { type: anchor.rebound, where: { "subject.anchor": "$steps.mark_a.anchor" }, absent: true }
+      - fact: { type: rev.rebased, absent: true }
+      - file: { path: "{meetingDir}/work/deck.html", not_contains: "#c0392b" }
+      - state: { path: pending.count, equals: 1 }
+      - invariant: { id: I10 }
+      - invariant: { id: I4 }

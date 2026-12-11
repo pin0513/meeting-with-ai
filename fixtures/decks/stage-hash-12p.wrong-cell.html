@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>合成樣本：固定舞台加 hash 翻頁（12 頁）</title>
+<style>.stage{width:1280px;height:720px;display:none}.stage.active{display:block}</style>
+</head>
+<body>
+<div id="deck">
+<div class="stage active">
+<section class="slide" data-page="1">
+  <h1 class="t">本週摘要</h1>
+  <p>第 1 頁的合成內容：本週摘要。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="2">
+  <h1 class="t">進度總覽</h1>
+  <p>第 2 頁的合成內容：進度總覽。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="3">
+  <h1 class="t">逾期工單</h1>
+  <table class="kpi">
+    <thead><tr><th>類別</th><th>本週</th><th>狀態</th></tr></thead>
+    <tbody>
+      <tr><th>新進</th><td>逾期 12 件</td><td>正常</td></tr>
+      <tr><th>完成</th><td>完成 31 件</td><td>正常</td></tr>
+    </tbody>
+  </table>
+  <p class="note">逾期件數以週五 18:00 為準。</p>
+  <h2 class="sub">逾期明細</h2>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="4">
+  <h1 class="t">風險清單</h1>
+  <p>第 4 頁的合成內容：風險清單。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="5">
+  <h1 class="t">品質指標</h1>
+  <p>第 5 頁的合成內容：品質指標。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="6">
+  <h1 class="t">客服回饋</h1>
+  <p>第 6 頁的合成內容：客服回饋。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="7">
+  <h1 class="t">排程調整</h1>
+  <p>第 7 頁的合成內容：排程調整。</p>
+  <p class="kpi-line">測試通過率 92%</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="8">
+  <h1 class="t">人力配置</h1>
+  <p>第 8 頁的合成內容：人力配置。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="9">
+  <h1 class="t">預算使用</h1>
+  <p>第 9 頁的合成內容：預算使用。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="10">
+  <h1 class="t">下週計畫</h1>
+  <p>第 10 頁的合成內容：下週計畫。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="11">
+  <h1 class="t">待決事項</h1>
+  <p>第 11 頁的合成內容：待決事項。</p>
+</section>
+</div>
+<div class="stage">
+<section class="slide" data-page="12">
+  <h1 class="t">附錄</h1>
+  <p>第 12 頁的合成內容：附錄。</p>
+</section>
+</div>
+</div>
+<script>
+/* 合成樣本的翻頁 script：網址是 #N（從 1 起算），切換 .stage.active。 */
+(function () {
+  var stages = document.querySelectorAll('#deck > .stage');
+  function show() {
+    var n = parseInt(location.hash.slice(1), 10) || 1;
+    n = Math.max(1, Math.min(stages.length, n));
+    stages.forEach(function (s, i) { s.classList.toggle('active', i === n - 1); });
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>

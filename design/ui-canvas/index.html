@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeetingWithAI UI 擬稿</title>
+<style>
+:root {
+  --bg: #ECEEF1; --dot: #CDD1D8; --ink: #1B1E23; --muted: #59606B; --bar: #FFFFFF; --line: #CCD0D7;
+  --btn: #F3F4F6; --btn-hover: #E4E7EB; --accent: #9A5B00; --ring: #1463C4; --shadow: 0 2px 16px rgba(20, 26, 36, .18);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E1013; --dot: #22262D; --ink: #ECEEF0; --muted: #A7AEB8; --bar: #16191D; --line: #2A2F36;
+    --btn: #23272D; --btn-hover: #2E343C; --accent: #F5A524; --ring: #6CB4FF; --shadow: 0 2px 20px rgba(0, 0, 0, .65);
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+.bar {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px;
+  background: var(--bar); border-bottom: 1px solid var(--line);
+}
+.bar h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.group { display: flex; align-items: center; gap: 4px; }
+.bar button, .bar select {
+  height: 36px; min-width: 36px; padding: 0 10px; font: inherit; color: var(--ink); background: var(--btn);
+  border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+.bar select { max-width: min(46vw, 320px); }
+.bar button:hover, .bar select:hover { background: var(--btn-hover); }
+.bar button:disabled { opacity: .45; cursor: default; }
+.bar :focus-visible, .frame-title:focus-visible, .open:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+#zoom { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+.hint { margin-left: auto; color: var(--muted); font-size: 12px; }
+@media (max-width: 900px) { .hint { display: none; } }
+
+#view {
+  flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; cursor: grab;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 24px 24px;
+}
+#view.dragging { cursor: grabbing; }
+/* 畫板標題與大標題在螢幕上維持固定大小（縮得很小時有上限，避免互相重疊） */
+#world {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; --k: 1; will-change: transform;
+  --title-font: clamp(13px, calc(13px / var(--k)), 110px);
+  --title-block: calc(var(--title-font) * 1.75);
+}
+#world.anim { transition: transform .28s ease; }
+@media (prefers-reduced-motion: reduce) { #world.anim { transition: none; } }
+
+.note {
+  position: absolute; margin: 0; white-space: nowrap; font-weight: 700; letter-spacing: -.01em; color: var(--ink);
+  font-size: clamp(40px, calc(20px / var(--k)), 170px); line-height: 1.2;
+  /* top 是下面那一排畫板的上緣；往上移到畫板標題的上方 */
+  transform: translateY(calc(-100% - var(--title-block)));
+}
+.frame { position: absolute; }
+.frame-head {
+  position: absolute; left: 0; bottom: 100%; width: 100%; display: flex; align-items: baseline; gap: .6em;
+  padding-bottom: .45em; white-space: nowrap; overflow: hidden;
+  font-size: var(--title-font); line-height: 1.3;
+}
+.frame-title {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0; font: inherit; font-weight: 600;
+  color: var(--ink); background: none; border: 0; cursor: pointer; text-align: left;
+}
+.frame-size { flex: none; color: var(--muted); font-size: .85em; }
+.open { flex: none; color: var(--accent); font-size: .85em; }
+#world.far .frame-size, #world.far .open { display: none; }
+.frame-body { position: relative; overflow: hidden; background: #FFFFFF; box-shadow: var(--shadow); cursor: pointer; }
+.frame-body iframe { display: block; border: 0; pointer-events: none; }
+.frame.focused .frame-body { cursor: auto; outline: calc(2px / var(--k)) solid var(--ring); outline-offset: calc(3px / var(--k)); }
+.frame.focused .frame-body iframe { pointer-events: auto; }
+.frame.focused .frame-title { color: var(--accent); }
+noscript { display: block; padding: 16px; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>MeetingWithAI UI 擬稿</h1>
+  <div class="group" role="group" aria-label="切換畫板">
+    <button type="button" id="prev" aria-label="上一張畫板">‹</button>
+    <select id="pick" aria-label="跳到畫板"></select>
+    <button type="button" id="next" aria-label="下一張畫板">›</button>
+  </div>
+  <div class="group" role="group" aria-label="縮放">
+    <button type="button" id="all">全覽</button>
+    <button type="button" id="out" aria-label="縮小">−</button>
+    <span id="zoom" aria-live="off">100%</span>
+    <button type="button" id="in" aria-label="放大">＋</button>
+  </div>
+  <span class="hint">拖曳平移 · 雙指或 Ctrl + 滾輪縮放 · 點畫板進入 · Esc 回全覽 · ← → 換張</span>
+</header>
+<main id="view" aria-label="畫布">
+  <div id="world">
+<h2 class="note" data-note="t1" style="left:0px;top:0px">MeetingWithAI UI 擬稿</h2>
+<h2 class="note" data-note="t2" style="left:0px;top:3800px">回答與出處、會前資料、會前摘要（R26 到 R28）</h2>
+<h2 class="note" data-note="t3" style="left:0px;top:5380px">螢幕尺寸：1280 × 720 與 1920 × 1080（R29）</h2>
+<section class="frame" data-board="Main" style="left:0px;top:0px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A1 會議準備</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Main.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A1 會議準備">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A1 會議準備" src="boards/Main.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Preflight" style="left:1520px;top:0px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A2 環境檢查</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Preflight.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A2 環境檢查">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A2 環境檢查" src="boards/Preflight.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Playing" style="left:3040px;top:0px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A3 播放中</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Playing.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A3 播放中">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A3 播放中" src="boards/Playing.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Mark" style="left:4560px;top:0px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A4 選取與標記</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Mark.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A4 選取與標記">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A4 選取與標記" src="boards/Mark.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Notes" style="left:0px;top:1200px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A5 筆記抽屜</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Notes.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A5 筆記抽屜">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A5 筆記抽屜" src="boards/Notes.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Style" style="left:1520px;top:1200px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A6 即時改樣式</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Style.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A6 即時改樣式">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A6 即時改樣式" src="boards/Style.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="AiWindow" style="left:3040px;top:1200px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A7 常駐 AI 視窗</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/AiWindow.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A7 常駐 AI 視窗">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A7 常駐 AI 視窗" src="boards/AiWindow.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Timeline" style="left:4560px;top:1200px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A8 時間軸與還原</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Timeline.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A8 時間軸與還原">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A8 時間軸與還原" src="boards/Timeline.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Reload" style="left:0px;top:2400px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A9 Hot reload 預演報告</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Reload.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A9 Hot reload 預演報告">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A9 Hot reload 預演報告" src="boards/Reload.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="ConfigMap" style="left:1520px;top:2400px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A10 設定檔地圖</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/ConfigMap.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A10 設定檔地圖">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A10 設定檔地圖" src="boards/ConfigMap.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Review" style="left:3040px;top:2400px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A11 會後處理</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Review.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A11 會後處理">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A11 會後處理" src="boards/Review.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Slide" style="left:4560px;top:2400px;width:1280px">
+<div class="frame-head"><button type="button" class="frame-title">元件：樣本投影片</button><span class="frame-size">1280 × 720</span><a class="open" href="boards/Slide.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 元件：樣本投影片">單獨開啟</a></div>
+<div class="frame-body" style="height:720px"><iframe title="元件：樣本投影片" src="boards/Slide.html" width="1280" height="720" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Assistant" style="left:5920px;top:2400px;width:88px">
+<div class="frame-head"><button type="button" class="frame-title">元件：小助手</button><span class="frame-size">88 × 470</span><a class="open" href="boards/Assistant.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 元件：小助手">單獨開啟</a></div>
+<div class="frame-body" style="height:470px"><iframe title="元件：小助手" src="boards/Assistant.html" width="88" height="470" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Answers" style="left:0px;top:3800px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A12 回答與出處</button><span class="frame-size">1440 × 1080</span><a class="open" href="boards/Answers.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A12 回答與出處">單獨開啟</a></div>
+<div class="frame-body" style="height:1080px"><iframe title="A12 回答與出處" src="boards/Answers.html" width="1440" height="1080" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="AnswerJump" style="left:1520px;top:3800px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A13 點連結之後</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/AnswerJump.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A13 點連結之後">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A13 點連結之後" src="boards/AnswerJump.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="ContextPreview" style="left:3040px;top:3800px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A14 會前資料的預覽</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/ContextPreview.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A14 會前資料的預覽">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A14 會前資料的預覽" src="boards/ContextPreview.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="ContextSetup" style="left:4560px;top:3800px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A15 會議準備：會前資料</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/ContextSetup.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A15 會議準備：會前資料">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A15 會議準備：會前資料" src="boards/ContextSetup.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="Briefing" style="left:6080px;top:3800px;width:1440px">
+<div class="frame-head"><button type="button" class="frame-title">A16 會前重點摘要</button><span class="frame-size">1440 × 900</span><a class="open" href="boards/Briefing.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A16 會前重點摘要">單獨開啟</a></div>
+<div class="frame-body" style="height:900px"><iframe title="A16 會前重點摘要" src="boards/Briefing.html" width="1440" height="900" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W720Playing" style="left:0px;top:5380px;width:1280px">
+<div class="frame-head"><button type="button" class="frame-title">A3 播放中 · 1280 × 720</button><span class="frame-size">1280 × 720</span><a class="open" href="boards/W720Playing.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A3 播放中 · 1280 × 720">單獨開啟</a></div>
+<div class="frame-body" style="height:720px"><iframe title="A3 播放中 · 1280 × 720" src="boards/W720Playing.html" width="1280" height="720" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W720Mark" style="left:1360px;top:5380px;width:1280px">
+<div class="frame-head"><button type="button" class="frame-title">A4 選取與標記 · 1280 × 720</button><span class="frame-size">1280 × 720</span><a class="open" href="boards/W720Mark.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A4 選取與標記 · 1280 × 720">單獨開啟</a></div>
+<div class="frame-body" style="height:720px"><iframe title="A4 選取與標記 · 1280 × 720" src="boards/W720Mark.html" width="1280" height="720" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W720Notes" style="left:2720px;top:5380px;width:1280px">
+<div class="frame-head"><button type="button" class="frame-title">A5 筆記抽屜 · 1280 × 720</button><span class="frame-size">1280 × 720</span><a class="open" href="boards/W720Notes.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A5 筆記抽屜 · 1280 × 720">單獨開啟</a></div>
+<div class="frame-body" style="height:720px"><iframe title="A5 筆記抽屜 · 1280 × 720" src="boards/W720Notes.html" width="1280" height="720" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W720AiWindow" style="left:4080px;top:5380px;width:1280px">
+<div class="frame-head"><button type="button" class="frame-title">A7 AI 視窗 · 1280 × 720</button><span class="frame-size">1280 × 720</span><a class="open" href="boards/W720AiWindow.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A7 AI 視窗 · 1280 × 720">單獨開啟</a></div>
+<div class="frame-body" style="height:720px"><iframe title="A7 AI 視窗 · 1280 × 720" src="boards/W720AiWindow.html" width="1280" height="720" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="WOverlay" style="left:5440px;top:5380px;width:1000px">
+<div class="frame-head"><button type="button" class="frame-title">A5 筆記抽屜 · 視窗太窄時蓋在投影片上</button><span class="frame-size">1000 × 563</span><a class="open" href="boards/WOverlay.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A5 筆記抽屜 · 視窗太窄時蓋在投影片上">單獨開啟</a></div>
+<div class="frame-body" style="height:563px"><iframe title="A5 筆記抽屜 · 視窗太窄時蓋在投影片上" src="boards/WOverlay.html" width="1000" height="563" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W1080Playing" style="left:0px;top:6400px;width:1920px">
+<div class="frame-head"><button type="button" class="frame-title">A3 播放中 · 1920 × 1080</button><span class="frame-size">1920 × 1080</span><a class="open" href="boards/W1080Playing.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A3 播放中 · 1920 × 1080">單獨開啟</a></div>
+<div class="frame-body" style="height:1080px"><iframe title="A3 播放中 · 1920 × 1080" src="boards/W1080Playing.html" width="1920" height="1080" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W1080Mark" style="left:2000px;top:6400px;width:1920px">
+<div class="frame-head"><button type="button" class="frame-title">A4 選取與標記 · 1920 × 1080</button><span class="frame-size">1920 × 1080</span><a class="open" href="boards/W1080Mark.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A4 選取與標記 · 1920 × 1080">單獨開啟</a></div>
+<div class="frame-body" style="height:1080px"><iframe title="A4 選取與標記 · 1920 × 1080" src="boards/W1080Mark.html" width="1920" height="1080" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W1080Notes" style="left:4000px;top:6400px;width:1920px">
+<div class="frame-head"><button type="button" class="frame-title">A5 筆記抽屜 · 1920 × 1080</button><span class="frame-size">1920 × 1080</span><a class="open" href="boards/W1080Notes.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A5 筆記抽屜 · 1920 × 1080">單獨開啟</a></div>
+<div class="frame-body" style="height:1080px"><iframe title="A5 筆記抽屜 · 1920 × 1080" src="boards/W1080Notes.html" width="1920" height="1080" tabindex="-1"></iframe></div>
+</section>
+<section class="frame" data-board="W1080AiWindow" style="left:6000px;top:6400px;width:1920px">
+<div class="frame-head"><button type="button" class="frame-title">A7 AI 視窗 · 1920 × 1080</button><span class="frame-size">1920 × 1080</span><a class="open" href="boards/W1080AiWindow.html" target="_blank" rel="noopener" aria-label="在新分頁單獨開啟 A7 AI 視窗 · 1920 × 1080">單獨開啟</a></div>
+<div class="frame-body" style="height:1080px"><iframe title="A7 AI 視窗 · 1920 × 1080" src="boards/W1080AiWindow.html" width="1920" height="1080" tabindex="-1"></iframe></div>
+</section>
+
+  </div>
+</main>
+<noscript>這個頁面需要 JavaScript 才能平移與縮放。每張畫板也可以直接開 boards 目錄裡的檔案。</noscript>
+<script>
+(function () {
+  var DATA = {"title":"MeetingWithAI UI 擬稿","msg":"mwai-canvas","boards":[{"id":"Main","title":"A1 會議準備","x":0,"y":0,"w":1440,"h":900},{"id":"Preflight","title":"A2 環境檢查","x":1520,"y":0,"w":1440,"h":900},{"id":"Playing","title":"A3 播放中","x":3040,"y":0,"w":1440,"h":900},{"id":"Mark","title":"A4 選取與標記","x":4560,"y":0,"w":1440,"h":900},{"id":"Notes","title":"A5 筆記抽屜","x":0,"y":1200,"w":1440,"h":900},{"id":"Style","title":"A6 即時改樣式","x":1520,"y":1200,"w":1440,"h":900},{"id":"AiWindow","title":"A7 常駐 AI 視窗","x":3040,"y":1200,"w":1440,"h":900},{"id":"Timeline","title":"A8 時間軸與還原","x":4560,"y":1200,"w":1440,"h":900},{"id":"Reload","title":"A9 Hot reload 預演報告","x":0,"y":2400,"w":1440,"h":900},{"id":"ConfigMap","title":"A10 設定檔地圖","x":1520,"y":2400,"w":1440,"h":900},{"id":"Review","title":"A11 會後處理","x":3040,"y":2400,"w":1440,"h":900},{"id":"Slide","title":"元件：樣本投影片","x":4560,"y":2400,"w":1280,"h":720},{"id":"Assistant","title":"元件：小助手","x":5920,"y":2400,"w":88,"h":470},{"id":"Answers","title":"A12 回答與出處","x":0,"y":3800,"w":1440,"h":1080},{"id":"AnswerJump","title":"A13 點連結之後","x":1520,"y":3800,"w":1440,"h":900},{"id":"ContextPreview","title":"A14 會前資料的預覽","x":3040,"y":3800,"w":1440,"h":900},{"id":"ContextSetup","title":"A15 會議準備：會前資料","x":4560,"y":3800,"w":1440,"h":900},{"id":"Briefing","title":"A16 會前重點摘要","x":6080,"y":3800,"w":1440,"h":900},{"id":"W720Playing","title":"A3 播放中 · 1280 × 720","x":0,"y":5380,"w":1280,"h":720},{"id":"W720Mark","title":"A4 選取與標記 · 1280 × 720","x":1360,"y":5380,"w":1280,"h":720},{"id":"W720Notes","title":"A5 筆記抽屜 · 1280 × 720","x":2720,"y":5380,"w":1280,"h":720},{"id":"W720AiWindow","title":"A7 AI 視窗 · 1280 × 720","x":4080,"y":5380,"w":1280,"h":720},{"id":"WOverlay","title":"A5 筆記抽屜 · 視窗太窄時蓋在投影片上","x":5440,"y":5380,"w":1000,"h":563},{"id":"W1080Playing","title":"A3 播放中 · 1920 × 1080","x":0,"y":6400,"w":1920,"h":1080},{"id":"W1080Mark","title":"A4 選取與標記 · 1920 × 1080","x":2000,"y":6400,"w":1920,"h":1080},{"id":"W1080Notes","title":"A5 筆記抽屜 · 1920 × 1080","x":4000,"y":6400,"w":1920,"h":1080},{"id":"W1080AiWindow","title":"A7 AI 視窗 · 1920 × 1080","x":6000,"y":6400,"w":1920,"h":1080}]};
+  var view = document.getElementById('view');
+  var world = document.getElementById('world');
+  var zoomLabel = document.getElementById('zoom');
+  var pick = document.getElementById('pick');
+  var byId = {};
+  var s = { x: 0, y: 0, k: 1 };
+  var focused = null;
+
+  DATA.boards.forEach(function (b, i) { b.i = i; byId[b.id] = b; });
+
+  var opt = document.createElement('option');
+  opt.value = ''; opt.textContent = '全覽（' + DATA.boards.length + ' 張）';
+  pick.appendChild(opt);
+  DATA.boards.forEach(function (b) {
+    var o = document.createElement('option');
+    o.value = b.id; o.textContent = b.title;
+    pick.appendChild(o);
+  });
+
+  function apply() {
+    world.style.transform = 'translate(' + s.x + 'px,' + s.y + 'px) scale(' + s.k + ')';
+    world.style.setProperty('--k', s.k);
+    world.classList.toggle('far', s.k < 0.25);
+    zoomLabel.textContent = Math.round(s.k * 100) + '%';
+  }
+  function animate() {
+    world.classList.add('anim');
+    clearTimeout(animate.t);
+    animate.t = setTimeout(function () { world.classList.remove('anim'); }, 320);
+  }
+  // 把畫布座標裡的一塊矩形放進可視範圍；top 是留給畫板標題的螢幕高度
+  function fit(r, pad, top, maxK) {
+    var vw = view.clientWidth, vh = view.clientHeight;
+    var k = Math.min((vw - pad * 2) / r.w, (vh - pad * 2 - top) / r.h, maxK);
+    if (!(k > 0)) k = 0.05;
+    s.k = k;
+    s.x = (vw - r.w * k) / 2 - r.x * k;
+    s.y = top + (vh - top - r.h * k) / 2 - r.y * k;
+    apply();
+  }
+  function bounds() {
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    DATA.boards.forEach(function (b) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  function mark(id) {
+    var old = world.querySelector('.frame.focused');
+    if (old) old.classList.remove('focused');
+    focused = id || null;
+    if (focused) world.querySelector('.frame[data-board="' + focused + '"]').classList.add('focused');
+    pick.value = focused || '';
+    var want = focused ? '#' + focused : '';
+    if (location.hash !== want) {
+      try { history.replaceState(null, '', want || location.pathname + location.search); } catch (e) { /* file:// 下某些瀏覽器不允許，不影響使用 */ }
+    }
+  }
+  function overview(noAnim) {
+    if (!noAnim) animate();
+    mark(null);
+    fit(bounds(), 24, 56, 1);
+  }
+  function focus(id, noAnim) {
+    if (!byId[id]) return;
+    if (!noAnim) animate();
+    mark(id);
+    fit(byId[id], 12, 30, 1);
+  }
+  function step(dir) {
+    var i = focused ? byId[focused].i + dir : (dir > 0 ? 0 : DATA.boards.length - 1);
+    if (i < 0 || i >= DATA.boards.length) return;
+    focus(DATA.boards[i].id);
+  }
+  function zoomAt(cx, cy, factor) {
+    var k = Math.max(0.02, Math.min(4, s.k * factor));
+    s.x = cx - (cx - s.x) * (k / s.k);
+    s.y = cy - (cy - s.y) * (k / s.k);
+    s.k = k;
+    apply();
+  }
+  function center() { return { x: view.clientWidth / 2, y: view.clientHeight / 2 }; }
+
+  // 滑鼠與觸控：一指或按住拖曳是平移，兩指是縮放；幾乎沒有移動就當成點一下
+  var pts = {}, count = 0, moved = 0, downTarget = null, lastDist = 0, lastMid = null;
+  function local(e) { var r = view.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function two() {
+    var a = [], id;
+    for (id in pts) a.push(pts[id]);
+    return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), mid: { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 } };
+  }
+  view.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('a')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { view.setPointerCapture(e.pointerId); } catch (err) { /* 舊瀏覽器沒有也能用 */ }
+    pts[e.pointerId] = local(e); count++;
+    world.classList.remove('anim');
+    if (count === 1) { moved = 0; downTarget = e.target; view.classList.add('dragging'); }
+    if (count === 2) { var t = two(); lastDist = t.d; lastMid = t.mid; moved = 99; }
+  });
+  view.addEventListener('pointermove', function (e) {
+    var prev = pts[e.pointerId];
+    if (!prev) return;
+    var now = local(e);
+    pts[e.pointerId] = now;
+    if (count === 1) {
+      s.x += now.x - prev.x; s.y += now.y - prev.y;
+      moved += Math.abs(now.x - prev.x) + Math.abs(now.y - prev.y);
+      apply();
+    } else if (count === 2) {
+      var t = two();
+      s.x += t.mid.x - lastMid.x; s.y += t.mid.y - lastMid.y;
+      if (lastDist > 0) zoomAt(t.mid.x, t.mid.y, t.d / lastDist); else apply();
+      lastDist = t.d; lastMid = t.mid;
+    }
+  });
+  function up(e) {
+    if (!pts[e.pointerId]) return;
+    delete pts[e.pointerId]; count--;
+    if (count > 0) return;
+    view.classList.remove('dragging');
+    if (e.type === 'pointerup' && moved < 6 && downTarget) {
+      var f = downTarget.closest('.frame');
+      if (f) { if (f.getAttribute('data-board') !== focused) focus(f.getAttribute('data-board')); }
+      else if (focused) mark(null);
+    }
+    downTarget = null;
+  }
+  view.addEventListener('pointerup', up);
+  view.addEventListener('pointercancel', up);
+  view.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var p = local(e);
+    if (e.ctrlKey || e.metaKey) zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.01));
+    else { s.x -= e.deltaX; s.y -= e.deltaY; apply(); }
+  }, { passive: false });
+  // Safari 的雙指縮放手勢
+  var gestureK = 1;
+  view.addEventListener('gesturestart', function (e) { e.preventDefault(); gestureK = 1; });
+  view.addEventListener('gesturechange', function (e) {
+    e.preventDefault();
+    if (count >= 2) return;
+    var p = local(e);
+    zoomAt(p.x, p.y, e.scale / gestureK);
+    gestureK = e.scale;
+  });
+
+  document.getElementById('all').addEventListener('click', function () { overview(); });
+  document.getElementById('in').addEventListener('click', function () { var c = center(); animate(); zoomAt(c.x, c.y, 1.25); });
+  document.getElementById('out').addEventListener('click', function () { var c = center(); animate(); zoomAt(c.x, c.y, 0.8); });
+  document.getElementById('prev').addEventListener('click', function () { step(-1); });
+  document.getElementById('next').addEventListener('click', function () { step(1); });
+  pick.addEventListener('change', function () { if (pick.value) focus(pick.value); else overview(); });
+
+  document.addEventListener('keydown', function (e) {
+    var t = e.target && e.target.tagName;
+    if (t === 'SELECT' || t === 'INPUT' || t === 'TEXTAREA') return;
+    if (e.key === 'Escape' || e.key === '0') overview();
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
+    else if (e.key === '+' || e.key === '=') { var c = center(); zoomAt(c.x, c.y, 1.25); }
+    else if (e.key === '-') { var d = center(); zoomAt(d.x, d.y, 0.8); }
+  });
+  // 畫板裡的連結、Esc、左右鍵會送到這裡
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!m || m.source !== DATA.msg) return;
+    if (m.type === 'goto') focus(m.board);
+    else if (m.type === 'esc') overview();
+    else if (m.type === 'step') step(m.dir);
+  });
+  window.addEventListener('hashchange', function () {
+    var id = decodeURIComponent(location.hash.slice(1));
+    if (byId[id]) focus(id); else if (!id) overview();
+  });
+  window.addEventListener('resize', function () { if (focused) focus(focused, true); else overview(true); });
+
+  var first = decodeURIComponent(location.hash.slice(1));
+  if (byId[first]) focus(first, true); else overview(true);
+})();
+</script>
+</body>
+</html>

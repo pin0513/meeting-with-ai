@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合成樣本：示範解說專用（2 頁）</title>
+<!-- 合成樣本，專門測示範解說；逐字稿在 demo-explain-2p.transcript.md。2 頁 4 段涵蓋：
+     同頁換段、往後換頁、往回換頁（回到上一頁的最後一段）、框出一般文字、框出表格格子、
+     重點不在投影片上時不框、講完最後一段停下。頁數刻意只有 2 頁，一輪幾秒內跑完。
+     改內容不用改測試：smoke-demo 的預期值從這兩個檔推出來。 -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#F6F7F9;font-family:sans-serif;color:#17202B}
+.slide{min-height:100vh;padding:56px 64px;display:none;flex-direction:column;gap:18px}
+.slide.on{display:flex}
+h1{font-size:48px} h2{font-size:36px}
+p,td,th{font-size:24px;line-height:1.6}
+table{border-collapse:collapse} td,th{border:1px solid #C9D0DA;padding:8px 14px;text-align:left}
+</style>
+</head>
+<body>
+<section class="slide">
+ <h1>解說測試：第一頁</h1>
+ <p>甲項目：每週二交付一次</p>
+ <table><tr><th>項目</th><th>規則</th></tr><tr><td>乙項目</td><td>上線前先跑完驗收</td></tr></table>
+</section>
+<section class="slide">
+ <h2>解說測試：第二頁</h2>
+ <p>丙項目：問題當天回覆</p>
+</section>
+<script>
+const s = [...document.querySelectorAll('.slide')];
+let i = 0;
+const show = (n) => { i = Math.max(0, Math.min(s.length - 1, n)); s.forEach((x, k) => x.classList.toggle('on', k === i)); };
+addEventListener('keydown', (e) => { if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(i + 1); if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1); });
+show(0); // 目前頁的 class 由 script 在載入時加上（app 的工作副本會拿掉 HTML 裡的 on，與 fit-click-nav-6p 相同）
+</script>
+</body>
+</html>

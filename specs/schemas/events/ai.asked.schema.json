@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ai.asked 的 data",
+  "description": "一次對 AI 的提問已送出。",
+  "type": "object",
+  "required": [
+    "turn",
+    "agent",
+    "target_role",
+    "quick_action",
+    "custom",
+    "prompt"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "turn": {
+      "$ref": "../common.schema.json#/$defs/turn_id"
+    },
+    "agent": {
+      "description": "meeting.yaml 的 agents[].id。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "target_role": {
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "quick_action": {
+      "description": "使用的快捷按鈕 id；直接輸入問題時為 null。",
+      "oneOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/slug"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "custom": {
+      "description": "使用者帶入的自訂訊息。",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "prompt": {
+      "description": "套完範本後實際送出的 prompt。",
+      "$ref": "../common.schema.json#/$defs/content"
+    }
+  }
+}

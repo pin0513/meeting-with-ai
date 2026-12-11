@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "筆記檔的 frontmatter",
+  "description": "會議目錄 notes/<id>.md 的 frontmatter。筆記檔是事件記錄的投影：引擎依 note.* 的 fact 寫出；人在 app 外改了內文，引擎監看後吸收成 note.edit（via: file）。frontmatter 由引擎維護，人只改內文。",
+  "type": "object",
+  "required": ["schema", "id", "kind", "anchor", "slide", "author", "version", "status", "created_seq", "updated_seq"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.note/1" },
+    "id": { "$ref": "common.schema.json#/$defs/note_id" },
+    "kind": { "enum": ["note", "question", "reply"] },
+    "anchor": {
+      "description": "所掛的定位點；整頁或整場的筆記填 null。",
+      "oneOf": [{ "$ref": "common.schema.json#/$defs/anchor_id" }, { "type": "null" }]
+    },
+    "slide": {
+      "description": "所在的頁；與特定頁無關的筆記填 null。",
+      "oneOf": [{ "$ref": "common.schema.json#/$defs/slide_ref" }, { "type": "null" }]
+    },
+    "author": {
+      "type": "object",
+      "required": ["kind", "id", "display"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["human", "agent"] },
+        "id": { "type": "string", "minLength": 1 },
+        "display": { "type": "string", "minLength": 1 },
+        "on_behalf_of": { "type": "string", "minLength": 1 }
+      }
+    },
+    "version": { "description": "每次 note.edited 或 note.reverted 加 1。", "type": "integer", "minimum": 1 },
+    "status": { "$ref": "common.schema.json#/$defs/note_status" },
+    "reply_to": { "$ref": "common.schema.json#/$defs/note_id" },
+    "created_seq": { "description": "建立這則筆記的 note.created 的 seq。", "type": "integer", "minimum": 1 },
+    "updated_seq": { "description": "最近一次影響這則筆記的 fact 的 seq。", "type": "integer", "minimum": 1 }
+  }
+}

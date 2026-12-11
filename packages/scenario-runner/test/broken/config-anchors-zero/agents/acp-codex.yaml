@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# acp-codex：app 在背景啟動 Codex 的 ACP 轉接程式（docs/13）。
+# 套件版本釘死（2026-12-10 查 npm：0.16.0）。認證沿用這台電腦上 Codex 的登入。
+schema: mwai.config.agent/1
+id: acp-codex
+adapter: acp
+display: Codex（ACP，背景執行）
+command:
+  argv: [npx, -y, "@zed-industries/codex-acp@0.16.0"]
+
+# agent 自己的工具：讀與搜尋只准在起始目錄與工作目錄內，改檔、刪除、搬移、執行、連網一律拒絕（docs/13 D4）
+permissions:
+  fs_read: ["."]
+  fs_write: []
+  tools: by_role
+
+requires:
+  - id: node-npx
+    kind: cli
+    note: 第一次啟動會由 npx 下載套件，需要網路。
+  - id: openai-account
+    kind: account
+
+provides:
+  delivery: push
+  streaming: true
+  cancel: true
+  resume: true
+  draft_copy: false
+
+detect:
+  argv: [npx, --version]
+  timeout_ms: 5000
+
+install:
+  needs_consent: true
+  steps: []
+  manual:
+    - label: 登入 Codex
+      hint: 在終端機執行 codex 並完成登入；登入一定要由人操作。
+
+verify:
+  argv: [npx, --version]
+  timeout_ms: 5000
+
+fallback:
+  disables: [ask, quick_actions]
+  message: 助手沒有啟動。按「重新啟動」再試一次；仍然失敗時看對話模式的「啟動指令」，在終端機執行同一個指令看錯誤訊息。

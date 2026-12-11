@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>合成樣本：長文件加 shadow DOM（6 節）</title>
+<style>body{font-family:sans-serif;max-width:860px;margin:0 auto;padding:24px}table{border-collapse:collapse}th,td{border:1px solid #999;padding:4px 8px}main h2{margin-top:80vh}</style>
+</head>
+<body>
+<main id="doc-z9">
+<h1 id="h-b1" class="top t">服務月報</h1>
+<p class="intro lead">本月重點：回應時間、客訴、處理量。</p>
+<h2 id="h-b2" class="sec">一、概況</h2>
+<p class="body">本月整體服務穩定，沒有重大事故。</p>
+<h2 id="h-b3" class="sec">二、回應時間</h2>
+<p id="p-b4" class="note body">回應時間中位數較上月增加 8%，主因是週一尖峰。</p>
+<metric-card id="m-b5" class="kpi card">
+<template shadowrootmode="open"><style>.v{font-size:28px}</style><div class="box"><span class="k">延遲</span><span class="v">p95 480 ms</span></div></template>
+</metric-card>
+<h2 id="h-b6" class="sec">三、處理量</h2>
+<table id="t-b7" class="grid kpi">
+<thead><tr><th>類別</th><th>上月</th><th>本月</th></tr></thead>
+<tbody>
+<tr><th>工單</th><td>1,102</td><td>1,204</td></tr>
+<tr><th>客訴</th><td>41</td><td>37</td></tr>
+</tbody>
+</table>
+<h2 id="h-b8" class="sec">四、客訴分析</h2>
+<p class="body">客訴以帳務問題為主，占 46%。</p>
+<h2 id="h-b9" class="sec">五、下月計畫</h2>
+<p class="body">尖峰時段加開兩個客服席位。</p>
+</main>
+</body>
+</html>

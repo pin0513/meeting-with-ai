@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MEETING.md 的 frontmatter",
+  "description": "會議 context。frontmatter 列出與這場會議相關的檔案、URL、repo；內文是給 AI 的說明。三個清單都可以是空陣列。files 裡的檔案在 prepare 階段存成會議目錄內的快照，第一版只收純文字類（app.yaml 的 context.accept）；repos 不存快照，只記路徑。",
+  "type": "object",
+  "required": [
+    "schema",
+    "files",
+    "urls",
+    "repos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mwai.meeting-context/1"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "$ref": "../common.schema.json#/$defs/portable_path"
+          },
+          "about": {
+            "type": "string"
+          },
+          "source_of_deck": {
+            "description": "true 表示這個檔案是投影片的正本（例如產生投影片用的 Markdown），會後處理會針對它產生修改用的 prompt。",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "urls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "about": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "repos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "$ref": "../common.schema.json#/$defs/portable_path"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# claude-external：使用者自己開的 Claude Code session，經 MCP 接入這場會議。
+# ⓘ [通知] 外接 session 是回合制，app 無法主動觸發它回應。
+# TODO-VERIFY: delivery 填 prompt_fill 的依據是 Claude Code plugin 的型別檔中有把文字放進輸入框的介面名稱，行為尚未實測。
+#              實測不成立時改為 pull。
+schema: mwai.config.agent/1
+id: claude-external
+adapter: mcp-bridge
+display: Claude Code（外接）
+
+permissions:
+  fs_read: []           # 外接 session 的檔案存取不由 app 控制
+  fs_write: []
+  tools: by_role
+
+requires:
+  - id: claude-code-cli
+    kind: cli
+  - id: claude-account
+    kind: account
+
+provides:
+  delivery: prompt_fill
+  streaming: false
+  cancel: false
+  resume: false
+  draft_copy: false
+
+detect:
+  argv: [claude, --version]
+  timeout_ms: 5000
+
+install:
+  needs_consent: true
+  steps:
+    - ["TODO-VERIFY", "查證 Claude Code CLI 的官方安裝指令，以及它能否在無人值守下執行（授權條款、所需權限、是否需要互動）。"]
+  manual:
+    - label: 登入 Claude 帳號
+      hint: "TODO-VERIFY: 查證登入的指令與流程。登入一定要由人操作。"
+
+verify:
+  # TODO-VERIFY: 查證是否有子指令可以列出已註冊的 MCP server，用來確認 wiring.register 成功；查到之前只確認 CLI 可執行。
+  argv: [claude, --version]
+  timeout_ms: 5000
+
+# 把本場會議的 MCP server 註冊到 Claude Code，會議結束時移除。會改動使用者的 CLI 設定，執行前顯示指令並取得同意。
+wiring:
+  needs_consent: true
+  register:
+    - ["TODO-VERIFY", "已確認 claude 有 mcp add 子指令；尚未查證完整的參數寫法（server 名稱、傳輸方式、每場會議的 token 如何帶入）。"]
+  unregister:
+    - ["TODO-VERIFY", "查證移除已註冊 MCP server 的子指令與參數。"]
+
+fallback:
+  disables: [external_session]
+  message: 找不到 Claude Code，或 MCP 註冊沒有完成。會議可以照常進行；要讓外部的 Claude Code 加入，請在環境檢查畫面安裝後再按一次「接線」。

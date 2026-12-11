@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rev.proposed 的 data",
+  "description": "提出一筆修訂。修訂 id 在 subject.rev。此時工作副本尚未改變。",
+  "type": "object",
+  "required": [
+    "summary",
+    "origin",
+    "ops"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "summary": {
+      "description": "一句話說明這筆修訂改了什麼。",
+      "type": "string",
+      "minLength": 1
+    },
+    "origin": {
+      "description": "direct：人在畫面上直接改；tool：AI 呼叫 rev_propose；draft_diff：引擎比對 AI 的草稿副本得出。",
+      "enum": [
+        "direct",
+        "tool",
+        "draft_diff"
+      ]
+    },
+    "ops": {
+      "type": "array",
+      "items": {
+        "$ref": "../revision-op.schema.json"
+      },
+      "minItems": 1
+    },
+    "anchors": {
+      "description": "這筆修訂新引入的定位點（ops 的 target 引用它們的 id）。",
+      "type": "array",
+      "items": {
+        "$ref": "../anchor.schema.json"
+      }
+    },
+    "note": {
+      "description": "這筆修訂所回應的筆記。",
+      "$ref": "../common.schema.json#/$defs/note_id"
+    }
+  }
+}

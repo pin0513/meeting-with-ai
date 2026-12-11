@@ -1,0 +1,6 @@
+{"kind":"header","schema":"mwai.cassette/1","adapter":"mock","cli":{"name":"handwritten","version":null},"tool_surface_sha256":"3c72665952d1b82f31f52501c7e0bedb3defd59bafa02329ae7b307299b3a733","recorded_at":"2026-12-07T18:00:00+08:00","scenario":"s03-setup-roles-kickoff"}
+{"kind":"input","turn":1,"match":{"trigger":"agent.kickoff"}}
+{"kind":"output","turn":1,"at_ms":150,"event":{"type":"tool_call","tool":"deck_outline","args":{}}}
+{"kind":"output","turn":1,"at_ms":520,"event":{"type":"tool_call","tool":"agent_ready","args":{"base_seq":"$head","role":"即時問答與會議記錄：回答與會者對投影片的提問，並依翻頁寫會議記錄；這場不做修改","context":"讀了投影片大綱（12 頁）、MEETING.md（逾期的定義含上週延續的工單）、handoff/handoff.md（第 1 頁的逾期件數含上週延續的 5 件）","capability":"能讀大綱與單頁內容、搜尋投影片、記筆記、寫會議記錄、送出回答；不能修改投影片，不能翻頁","assumptions":["逾期件數包含上週延續的 5 件"],"blockers":[],"next":"等主持人開始會議；翻頁後寫下每一頁的討論重點"}}}
+{"kind":"output","turn":1,"at_ms":560,"event":{"type":"delta","text":"已回報六項。"}}
+{"kind":"output","turn":1,"at_ms":600,"event":{"type":"completed","stop":"end"}}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A4 選取與標記 · 1280 × 720</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; background: #000000; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; position: relative; overflow: hidden">
+
+  <dc-import name="Slide" selected="cell" hint-size="100%,100%"></dc-import>
+
+  <div style="position: absolute; left: 20px; bottom: 20px">
+    <dc-import name="Assistant" active="select" hint-size="88px,470px"></dc-import>
+  </div>
+
+  <section aria-label="標記輸入" style="position: absolute; left: 128px; bottom: 20px; width: 520px; box-sizing: border-box; background: #1A1D21; border: 1px solid #343A42; border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: 14px; display: flex; flex-direction: column; gap: 10px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <span style="font-size: 12px; color: #A7AEB8">第 3 頁 · 風險明細 › 表格 › 權限審查 × 逾期</span>
+      <span style="padding: 2px 8px; border-radius: 999px; background: #12301F; color: #7BE3A6; font-size: 12px">定位唯一命中</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <div style="flex: 1 1 160px; padding: 8px 12px; border-left: 3px solid #F5A524; background: #23272D; border-radius: 0 8px 8px 0">逾期 12 件</div>
+      <label for="who720" style="font-size: 12px; color: #A7AEB8">誰在說</label>
+      <select id="who720" style="height: 44px; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 0 10px">
+        <option>小芳（PM）</option>
+        <option>Paul（主持）</option>
+        <option>阿哲（QA）</option>
+      </select>
+    </div>
+
+    <label for="note720" style="font-size: 12px; color: #A7AEB8">筆記或提問</label>
+    <textarea id="note720" rows="2" style="box-sizing: border-box; width: 100%; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 10px 12px; resize: vertical">這 12 件是同一個原因，還是各自卡住？</textarea>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <button type="button" style="min-width: 44px; height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 700; cursor: pointer">?</button>
+      <button type="button" style="min-width: 44px; height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 700; cursor: pointer">!</button>
+      <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 600; cursor: pointer">why</button>
+      <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 600; cursor: pointer">how to better</button>
+      <span style="flex: 1"></span>
+      <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">存成筆記</button>
+      <button type="button" style="height: 44px; padding: 0 18px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">問 AI</button>
+    </div>
+
+    <span style="font-size: 12px; color: #A7AEB8">小助手原本靠右。放在右邊會遮住被選取的那一格，所以自動移到左邊。</span>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1280,"min":1280,"max":3840},"h":{"editor":"int","default":720,"min":720,"max":2160},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return { w: Number(this.props.w ?? 1280), h: Number(this.props.h ?? 720) };
+}
+}
+</script>
+</body>
+</html>

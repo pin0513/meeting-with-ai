@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A6 即時改樣式</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #000000; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-wrap: wrap">
+
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; justify-content: center">
+    <div style="padding: 10px 20px; font-size: 13px; color: #A7AEB8">調整時畫面立刻跟著變，不需要重新載入</div>
+    <dc-import name="Slide" edited="{{ true }}" hint-size="100%,600px"></dc-import>
+    <div style="padding: 10px 20px; font-size: 13px; color: #A7AEB8">被修改的元素有橘色外框，表示這是人改的</div>
+  </div>
+
+  <aside aria-label="樣式" style="flex: 1 1 360px; min-width: 0; box-sizing: border-box; background: #16191D; border-left: 1px solid #2A2F36; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+
+    <div>
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700">樣式</h2>
+      <div style="font-size: 12px; color: #A7AEB8; margin-top: 4px">第 3 頁 · 權限審查 × 逾期</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #A7AEB8">文字顏色</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" aria-label="深灰" aria-pressed="false" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #4A515B; background: #1C2024; cursor: pointer"></button>
+        <button type="button" aria-label="紅" aria-pressed="true" style="width: 44px; height: 44px; border-radius: 10px; border: 3px solid #ECEEF0; background: #B3261E; cursor: pointer"></button>
+        <button type="button" aria-label="藍" aria-pressed="false" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #4A515B; background: #1D4ED8; cursor: pointer"></button>
+        <button type="button" aria-label="綠" aria-pressed="false" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #4A515B; background: #15803D; cursor: pointer"></button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #A7AEB8">字級</span>
+        <div style="display: flex; align-items: center; gap: 6px">
+          <button type="button" aria-label="縮小字級" style="width: 44px; height: 44px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; font-size: 18px; cursor: pointer">−</button>
+          <span style="min-width: 56px; text-align: center; font-weight: 600">22 px</span>
+          <button type="button" aria-label="放大字級" style="width: 44px; height: 44px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; font-size: 18px; cursor: pointer">+</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #A7AEB8">粗細</span>
+        <div style="display: flex; gap: 6px">
+          <button type="button" aria-pressed="false" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #C9CED6; cursor: pointer">一般</button>
+          <button type="button" aria-pressed="true" style="height: 44px; padding: 0 14px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">粗體</button>
+        </div>
+      </div>
+    </div>
+
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+      <legend style="padding: 0; font-size: 12px; color: #A7AEB8; margin-bottom: 8px">套用範圍</legend>
+      <label style="display: flex; align-items: center; gap: 10px; min-height: 44px"><input type="radio" name="scope" checked style="width: 18px; height: 18px; accent-color: #F5A524">只有這個元素</label>
+      <label style="display: flex; align-items: center; gap: 10px; min-height: 44px"><input type="radio" name="scope" style="width: 18px; height: 18px; accent-color: #F5A524">這一欄的全部儲存格</label>
+    </fieldset>
+
+    <div style="background: #0F1113; border: 1px solid #343A42; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #A7AEB8">這次修改</span>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px">
+        <span style="color: #A7AEB8">color</span><span style="color: #C9CED6">#1C2024</span><span>#B3261E</span>
+        <span style="color: #A7AEB8">font-weight</span><span style="color: #C9CED6">400</span><span>700</span>
+        <span style="color: #A7AEB8">font-size</span><span style="color: #C9CED6">19px</span><span>22px</span>
+      </div>
+      <span style="font-size: 12px; color: #A7AEB8">中間是修改前，右邊是修改後</span>
+    </div>
+
+    <p style="margin: 0; font-size: 13px; color: #A7AEB8">調整過程只是預覽。按下完成後記成一筆修訂，寫進工作副本；原始檔不會被改動。</p>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto">
+      <button type="button" style="height: 44px; padding: 0 16px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">還原這次修改</button>
+      <button type="button" style="height: 44px; padding: 0 20px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">完成</button>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../schemas/config/deck-profile.schema.json
+# stage-hash：每頁包在 #deck 底下的 .stage 內（實測中間還有一層 .grid），固定 1280×720，script 切換 .stage.active，網址是 #N，標題在 h1.t。
+# detect 已以技術驗證 1 回測（見 spikes/tv1-two-trees/RESULTS.md）。
+# TODO-VERIFY: nav 尚未回測。
+schema: mwai.config.deck-profile/1
+id: stage-hash
+display: 固定舞台（1280×720）加 hash 翻頁
+priority: 70
+
+detect:
+  all:
+    - { selector: "#deck .stage > section.slide", min: 1 }
+
+slide_selector: "#deck .stage > section.slide"
+title_selectors: ["h1.t", "h1", "h2"]
+viewport: { w: 1280, h: 720 }
+
+nav:
+  kind: hash
+  pattern: "#{n}"
+  # TODO-VERIFY: 盤點結果只記錄網址是 #N，第一頁是 #0 還是 #1 尚未確認。
+  index_base: 1
+
+volatile:
+  classes: [active]
+  # TODO-VERIFY: 固定尺寸舞台是否以行內 transform 縮放，尚未對實際檔案確認；這裡先列入以免把縮放值寫回工作副本。
+  style_props: [transform]
+
+stable_attrs: [id, "data-*", name, href, src, alt, aria-label]
+positional_id_patterns: []

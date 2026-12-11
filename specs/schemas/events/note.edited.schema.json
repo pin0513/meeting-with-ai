@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "note.edited 的 data",
+  "description": "筆記內文被修改。由 app 外的程式改檔而吸收進來的，actor.via 是 file。",
+  "type": "object",
+  "required": [
+    "version",
+    "previous_version",
+    "body"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "previous_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "body": {
+      "$ref": "../common.schema.json#/$defs/content"
+    }
+  }
+}

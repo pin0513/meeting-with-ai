@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A9 Hot reload 預演報告</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #0B0C0E; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 32px; border-bottom: 1px solid #23272D">
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 360px">
+      <span style="font-size: 12px; color: #A7AEB8; letter-spacing: .08em">來源檔在外部被更新了</span>
+      <span style="font-size: 18px; font-weight: 700">載入新版之前的預演報告</span>
+    </div>
+    <button type="button" style="height: 44px; padding: 0 16px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">取消，維持目前版本</button>
+    <button type="button" style="height: 44px; padding: 0 20px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">載入新版</button>
+  </header>
+
+  <main style="padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px">
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 1 1 380px; min-width: 0; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #A7AEB8">標記與筆記</span>
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 22px; font-weight: 700">
+          <span>5</span><span style="color: #A7AEB8; font-weight: 400">=</span>
+          <span style="color: #7BE3A6">3 重新綁定</span><span style="color: #A7AEB8; font-weight: 400">+</span>
+          <span style="color: #FFC966">2 待安置</span>
+        </div>
+        <span style="font-size: 13px; color: #A7AEB8">數量前後相等，沒有任何一則會消失。</span>
+      </section>
+      <section style="flex: 1 1 380px; min-width: 0; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #A7AEB8">會議中的修改</span>
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 22px; font-weight: 700">
+          <span>4</span><span style="color: #A7AEB8; font-weight: 400">=</span>
+          <span style="color: #7BE3A6">2 重新套用</span><span style="color: #A7AEB8; font-weight: 400">+</span>
+          <span style="color: #9CCBFF">1 來源已包含</span><span style="color: #A7AEB8; font-weight: 400">+</span>
+          <span style="color: #FF9A8C">1 衝突</span>
+        </div>
+        <span style="font-size: 13px; color: #A7AEB8">「來源已包含」表示新版已經是你改過的樣子，不需要再套用。</span>
+      </section>
+    </div>
+
+    <section style="background: #16191D; border: 1px solid #5A2A24; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">衝突 1 筆：新來源和你的修改都動了同一個地方</h2>
+      <div style="font-size: 12px; color: #A7AEB8">第 3 頁 · 權限審查 × 逾期</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <div style="flex: 1 1 220px; min-width: 0; background: #0F1113; border: 1px solid #343A42; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #A7AEB8">修改前的原值</span>
+          <span style="font-size: 17px">逾期 12 件</span>
+        </div>
+        <div style="flex: 1 1 220px; min-width: 0; background: #0F1113; border: 1px solid #F5A524; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #FFC966">你的修改（Paul，10:24）</span>
+          <span style="font-size: 19px; font-weight: 700; color: #FF9A8C">逾期 12 件</span>
+        </div>
+        <div style="flex: 1 1 220px; min-width: 0; background: #0F1113; border: 1px solid #343A42; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #A7AEB8">新來源</span>
+          <span style="font-size: 17px">逾期 9 件</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #4A515B; border-radius: 8px; color: #ECEEF0; font-weight: 600; cursor: pointer">文字用新來源，樣式用我的</button>
+        <button type="button" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">全部用新來源</button>
+        <button type="button" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">全部用我的</button>
+        <button type="button" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">手動修改</button>
+      </div>
+    </section>
+
+    <section style="background: #16191D; border: 1px solid #4A3A12; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">待安置 2 則：在新版裡找不到唯一對應的位置</h2>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid #2A2F36">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #F5A524; color: #1A1206; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">1</span>
+          <span style="font-weight: 600">Paul 的筆記</span>
+          <span style="font-size: 13px; color: #A7AEB8">原本掛在標題「風險明細：三項逾期要在本週決定」</span>
+        </div>
+        <div style="font-size: 13px; color: #C9CED6">新版有 2 個相近的位置，請選一個：</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" style="min-height: 44px; padding: 8px 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; text-align: left; cursor: pointer">第 3 頁標題「風險明細：兩項逾期要在本週決定」</button>
+          <button type="button" style="min-height: 44px; padding: 8px 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; text-align: left; cursor: pointer">第 4 頁標題「風險總覽」</button>
+          <button type="button" style="min-height: 44px; padding: 8px 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #C9CED6; cursor: pointer">先放著</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 6px; background: #6CB4FF; color: #0B1B2E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">3</span>
+          <span style="font-weight: 600">AI 的提案</span>
+          <span style="font-size: 13px; color: #A7AEB8">原本掛在「表單流程 × 逾期」這一格</span>
+        </div>
+        <div style="font-size: 13px; color: #C9CED6">新版的表格沒有「表單流程」這一列。</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" style="min-height: 44px; padding: 8px 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">改掛在整個表格上</button>
+          <button type="button" style="min-height: 44px; padding: 8px 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">到投影片上重新點選位置</button>
+          <button type="button" style="min-height: 44px; padding: 8px 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #C9CED6; cursor: pointer">先放著</button>
+        </div>
+      </div>
+    </section>
+
+    <p style="margin: 0; font-size: 13px; color: #A7AEB8">先放著的項目會留在小助手的「待安置」，不會被刪除。載入新版之後可以一鍵還原到載入之前。</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

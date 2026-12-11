@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "config/bot.schema.json",
+  "title": "助手設定（bots/<id>.yaml）",
+  "description": "一個助手一份：用哪個 ACP 接法、哪個角色的工具、起始目錄、個性（soul）、會做的事（skills）、開哪些能力（abilities）。見 docs/13。",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "display",
+    "agent",
+    "role",
+    "init_dir",
+    "soul",
+    "skills",
+    "abilities"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mwai.config.bot/1"
+    },
+    "id": {
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "display": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent": {
+      "description": "agents/ 裡 adapter 為 acp 的一份。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "role": {
+      "description": "用哪個角色的工具與界線（roles/<role>.md）。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "init_dir": {
+      "description": "agent 的起始目錄。deck_dir：簡報所在目錄；deck_file：只給簡報檔本身（起始目錄是 app 的工作目錄）；parent：簡報目錄的上一層。",
+      "enum": [
+        "deck_dir",
+        "deck_file",
+        "parent"
+      ]
+    },
+    "soul": {
+      "description": "個性與說話方式，放進開場知識。",
+      "type": "string",
+      "minLength": 1
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "prompt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/slug"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prompt": {
+            "description": "按下這個技能時送出的提問；{page} 換成目前頁碼。",
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "description": "送給哪個角色；預設 responder（回答者）。要 AI 提修改提案的技能用 editor（修改者）：回答者沒有 rev_propose（角色的權限由引擎擋）。",
+            "enum": ["responder", "editor"]
+          }
+        }
+      }
+    },
+    "abilities": {
+      "type": "object",
+      "required": [
+        "navigate",
+        "propose_edits",
+        "read_init_dir"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "navigate": {
+          "description": "可以用 deck_goto 請求翻頁（翻頁仍要主持人同意）。",
+          "type": "boolean"
+        },
+        "propose_edits": {
+          "description": "可以用 rev_propose 提出修改（套用仍要人按接受）。",
+          "type": "boolean"
+        },
+        "read_init_dir": {
+          "description": "agent 可以讀起始目錄裡的檔案（只讀；改檔一律拒絕）。",
+          "type": "boolean"
+        }
+      }
+    },
+    "history_resume": {
+      "description": "續接時附給新 session 的最近問答則數（agent 不支援 session/load 時用）。",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "default": 10
+    }
+  }
+}

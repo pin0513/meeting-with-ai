@@ -1,0 +1,160 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s16-configurable-by-files
+title: 可設定：只改定義檔，行為跟著變
+summary: 不改任何程式，只改定義檔：新增第五個快捷按鈕、新增一種投影片辨識規則、把 AI 換成另一個接法。app 的行為跟著改變；設定檔地圖列出的檔案與實際載入的完全一致；定義檔寫錯時，app 指出哪個檔有問題，而且不讓會議帶著錯誤的設定開始。
+covers:
+  invariants: [I7, I13]
+  requirements: [R17, R18, R22]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  # 這份樣本投影片用 .page 而不是 .slide 分頁，內建的辨識規則只會把它當成其他格式。
+  deck: fixtures/decks/custom-page-class-4p.html
+  # 與 default 相同，另多一份 agents/mock-alt.yaml（同樣使用 mock adapter，名稱不同）。
+  config: fixtures/config/s16
+  agent: { adapter: mock, cassette: cassettes/s16.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T09:30:00+08:00" }
+  ids: { seed: 16 }
+steps:
+  - id: create
+    say: Paul 建立會議，停在會議準備階段。
+    do: { intent: meeting.create, data: { title: 設定示範, deck: { source: { kind: file, path: "{source}" } } } }
+    expect:
+      - fact: { type: meeting.created }
+
+  - id: map_before
+    say: 設定檔地圖列出每一個定義檔：在哪裡、屬於哪一層、是否合法、是否被覆寫。
+    via: ui
+    do: { ui: click, target: { widget: setup, part: config_map } }
+    expect:
+      - ui: { widget: config_map, visible: true }
+      - ui: { widget: config_map, item: quick-actions.yaml, text: { contains: 全域 } }
+      - invariant: { id: I7 }
+
+  - id: add_button
+    say: Paul 用編輯器在 quick-actions.yaml 最後加上第五個按鈕。
+    do:
+      fs: append
+      path: "{configDir}/quick-actions.yaml"
+      content: |2
+
+          - id: risk
+            label: risk
+            hotkey: Mod+5
+            target_role: responder
+            needs_anchor: false
+            auto_note: false
+            prompt_template: "列出這一頁的三個風險。頁：{{slide.title}}。補充：{{custom}}"
+    expect:
+      - fact: { type: config.changed, where: { "data.file": quick-actions.yaml, "data.layer": global, "actor.via": file } }
+      - state: { path: config.quick_actions, length: 5 }
+
+  - id: break_file
+    say: Paul 不小心把 anchors.yaml 改壞了（門檻超出範圍）。app 指出這個檔不合法，並退回使用內建預設值。
+    do: { fs: write, path: "{configDir}/anchors.yaml", content: "thresholds: { auto_bind_min_score: 2 }\n" }
+    expect:
+      - state: { path: config.errors, length: 1 }
+      - state: { path: config.errors.0.file, equals: anchors.yaml }
+
+  - id: blocked
+    say: 有錯誤級的問題時不能離開會議準備階段。訊息指出是哪個檔案。
+    do: { intent: meeting.phase.advance, data: { to: prepare } }
+    expect:
+      - fact: { type: intent.rejected, where: { "data.intent": meeting.phase.advance, "data.reason": phase_not_allowed, "data.message": { matches: "anchors\\.yaml" } } }
+      - fact: { type: meeting.phase.changed, absent: true }
+
+  - id: fix_file
+    say: Paul 把檔案改回來。
+    do: { fs: copy, from: fixtures/config/default/anchors.yaml, path: "{configDir}/anchors.yaml" }
+    expect:
+      - state: { path: config.errors, length: 0 }
+
+  - id: add_profile
+    say: 接著新增一份投影片辨識規則，教 app 認得用 .page 分頁的格式。
+    do:
+      fs: write
+      path: "{configDir}/deck-profiles/page-class.yaml"
+      content: |
+        schema: mwai.config.deck-profile/1
+        id: page-class
+        display: 以 .page 分頁
+        priority: 35
+        detect:
+          all:
+            - { selector: "body > .page", min: 2 }
+        slide_selector: "body > .page"
+        title_selectors: ["h1", "h2"]
+        nav:
+          kind: scroll-into-view
+          block: start
+          behavior: instant
+        volatile:
+          classes: []
+          style_props: []
+        stable_attrs: [id, "data-*"]
+        positional_id_patterns: []
+    expect:
+      - fact: { type: config.changed, where: { "data.file": deck-profiles/page-class.yaml, "data.layer": global, "data.path": null } }
+
+  - id: load
+    say: 載入投影片。這次它被認成剛才新增的格式，切出 4 頁。
+    do: { intent: deck.load, data: { source: { kind: file, path: "{source}" } } }
+    expect:
+      - fact: { type: deck.loaded, where: { "data.profile": page-class, "data.slide_count": 4 } }
+
+  - id: switch_ai
+    say: 把這場會議的 AI 換成另一個接法。
+    do: { intent: config.set, data: { file: meeting.yaml, path: agents.0.definition, value: mock-alt } }
+    expect:
+      - fact: { type: config.changed, where: { "data.file": meeting.yaml, "data.before": mock, "data.after": mock-alt } }
+
+  - id: map_after
+    say: 設定檔地圖多了新的辨識規則；它列出的檔案集合，就是 app 實際載入的集合。
+    via: ui
+    do: { ui: click, target: { widget: setup, part: config_map } }
+    expect:
+      - ui: { widget: config_map, item: deck-profiles/page-class.yaml, visible: true }
+      - ui: { widget: config_map, item: agents/mock-alt.yaml, visible: true }
+      - invariant: { id: I7 }
+
+  - id: prepare
+    say: 進入準備階段。凍結的設定記下每個值來自哪個檔案。
+    do: { intent: meeting.phase.advance, data: { to: prepare } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": prepare } }
+      - file: { path: "{meetingDir}/config.resolved.json", contains: [deck-profiles/page-class.yaml, agents/mock-alt.yaml, quick-actions.yaml] }
+
+  - id: attach
+    say: 啟動的是換過之後的 AI。
+    do: { intent: agent.attach, data: { agent: ai } }
+    expect:
+      - fact: { type: agent.attached, where: { "data.agent": ai, "data.definition": mock-alt } }
+
+  - id: ready
+    say: 準備完成。
+    do: { intent: meeting.phase.advance, data: { to: ready } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": ready } }
+
+  - id: live
+    say: 會議開始。
+    do: { intent: meeting.phase.advance, data: { to: live } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": live } }
+
+  - id: buttons
+    say: AI 視窗上出現第五個按鈕。
+    via: ui
+    do: { ui: invoke, target: { action: ai_window.toggle } }
+    expect:
+      - ui: { widget: ai_window, part: quick_actions, labels: ["?", "!", why, how to better, risk] }
+
+  - id: press_new
+    say: 按下新按鈕，它用定義檔裡的範本向 AI 提問。
+    via: ui
+    do: { ui: click, target: { action: "quick-action:risk" } }
+    expect:
+      - fact: { type: ai.asked, where: { "data.quick_action": risk, "data.target_role": responder } }
+      - fact: { type: ai.turn.completed, where: { "data.stop": end } }
+      - invariant: { id: I13 }

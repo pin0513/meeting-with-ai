@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "config.changed 的 data",
+  "description": "一個設定值變更（會中變更，或 setup 階段定義檔被改動）。",
+  "type": "object",
+  "required": [
+    "file",
+    "layer",
+    "path",
+    "before",
+    "after"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "file": {
+      "description": "定義檔相對於所屬層級根目錄的路徑，例如 quick-actions.yaml。",
+      "$ref": "../common.schema.json#/$defs/portable_path"
+    },
+    "layer": {
+      "description": "global：設定目錄；meeting：會議目錄（含 overrides/）；runtime：會中變更，只存在於事件記錄。",
+      "enum": [
+        "global",
+        "meeting",
+        "runtime"
+      ]
+    },
+    "path": {
+      "description": "被改動的鍵（點號路徑）；整個檔案被取代或新增時為 null。",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "before": {
+      "description": "變更前的值。"
+    },
+    "after": {
+      "description": "變更後的值。"
+    }
+  }
+}

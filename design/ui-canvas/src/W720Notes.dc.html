@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A5 筆記抽屜 · 1280 × 720</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; background: #000000; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; overflow: hidden">
+
+  <div style="width: {{slideW}}px; height: {{h}}px; flex: none; position: relative; display: flex; flex-direction: column; justify-content: center">
+    <div style="position: absolute; left: 20px; top: 12px; right: 20px; font-size: 13px; color: #A7AEB8">抽屜寬 {{drawerW}}。投影片等比例縮小到 {{slideW}} × {{slideH}}，版面不重新排。</div>
+    <div style="width: {{slideW}}px; height: {{slideH}}px; overflow: hidden">
+      <div style="width: {{w}}px; transform: scale({{k}}); transform-origin: 0 0">
+        <dc-import name="Slide" selected="cell" pins="{{ true }}" hint-size="100%,100%"></dc-import>
+      </div>
+    </div>
+  </div>
+
+  <aside aria-label="筆記" style="width: {{drawerW}}px; flex: none; box-sizing: border-box; background: #16191D; border-left: 1px solid #2A2F36; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto">
+
+    <div style="display: flex; align-items: center; gap: 10px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700; flex: 1">筆記 3</h2>
+      <button type="button" style="height: 44px; padding: 0 12px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">隱藏圖釘</button>
+    </div>
+
+    <article style="background: #1A1D21; border: 1px solid #2A2F36; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #F5A524; color: #1A1206; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">1</span>
+        <span style="font-size: 12px; color: #A7AEB8; flex: 1">標題 · Paul</span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #3A2A0A; color: #FFC966; font-size: 12px">待處理</span>
+      </div>
+      <div>標題要直接寫出這頁要大家決定什麼。</div>
+    </article>
+
+    <article style="background: #1A1D21; border: 2px solid #F5A524; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #F5A524; color: #1A1206; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">2</span>
+        <span style="font-size: 12px; color: #A7AEB8; flex: 1">權限審查 × 逾期 · 小芳</span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #12301F; color: #7BE3A6; font-size: 12px">已回答</span>
+      </div>
+      <div style="padding: 6px 10px; border-left: 3px solid #F5A524; background: #23272D; border-radius: 0 6px 6px 0; font-size: 13px">逾期 12 件</div>
+      <div>這 12 件是同一個原因，還是各自卡住？</div>
+      <div style="display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid #2A2F36">
+        <button type="button" aria-label="上一個版本" style="width: 44px; height: 44px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+        </button>
+        <span style="font-weight: 600; flex: 1">第 3 版，共 3 版</span>
+        <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">編修</button>
+      </div>
+    </article>
+
+    <article style="background: #1A1D21; border: 1px solid #2A2F36; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 6px; background: #6CB4FF; color: #0B1B2E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">3</span>
+        <span style="font-size: 12px; color: #A7AEB8; flex: 1">表單流程 × 逾期 · AI（修改）</span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #10263F; color: #9CCBFF; font-size: 12px">等你同意</span>
+      </div>
+      <div>建議把「無」改成「已結案」，和狀態欄的寫法一致。</div>
+    </article>
+
+    <p style="margin: 0; font-size: 12px; color: #A7AEB8">抽屜的寬度可以拖曳，最窄 320。投影片的顯示寬度不會小於 800。</p>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1280,"min":1280,"max":3840},"h":{"editor":"int","default":720,"min":720,"max":2160},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+const w = Number(this.props.w ?? 1280);
+const h = Number(this.props.h ?? 720);
+const drawerW = w >= 1440 ? 360 : 320;
+const slideW = w - drawerW;
+const k = Math.round((slideW / w) * 10000) / 10000;
+return { w: w, h: h, drawerW: drawerW, slideW: slideW, slideH: Math.round(h * k), k: k };
+}
+}
+</script>
+</body>
+</html>

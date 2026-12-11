@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "anchor.rebound 的 data",
+  "description": "定位點在新版來源上重新綁定成功（解析結果 resolved）。",
+  "type": "object",
+  "required": [
+    "from_rev",
+    "to_rev",
+    "score",
+    "margin",
+    "degraded",
+    "by",
+    "anchor"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "from_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "to_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "score": {
+      "description": "解析分數；由人手動指定時為 null。",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "margin": {
+      "description": "與第二名的差距；由人手動指定時為 null。",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "degraded": {
+      "description": "true 表示綁到 fallback_ancestor。",
+      "type": "boolean"
+    },
+    "by": {
+      "enum": [
+        "auto",
+        "manual"
+      ]
+    },
+    "anchor": {
+      "description": "重新綁定後的完整定位點。",
+      "$ref": "../anchor.schema.json"
+    }
+  }
+}

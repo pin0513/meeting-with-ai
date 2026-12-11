@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "app.yaml",
+  "description": "全域設定：外觀、小助手預設位置、會議根目錄、儲存、checkpoint 間隔、AI 修改把關政策。",
+  "type": "object",
+  "required": [
+    "schema",
+    "appearance",
+    "assistant",
+    "meetings_root",
+    "storage",
+    "checkpoint",
+    "ai_revision_policy",
+    "answer_refs",
+    "deck_text",
+    "briefing",
+    "context",
+    "display"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mwai.config.app/1"
+    },
+    "appearance": {
+      "type": "object",
+      "required": [
+        "theme",
+        "locale"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "locale": {
+          "description": "介面語言（BCP 47）。",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "font_scale": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        }
+      }
+    },
+    "assistant": {
+      "description": "小助手（浮動、可拖曳、可縮成一個點）。",
+      "type": "object",
+      "required": [
+        "corner",
+        "offset",
+        "start_collapsed",
+        "avoid_selection"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "corner": {
+          "description": "預設停靠的角落。",
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ]
+        },
+        "offset": {
+          "description": "距離該角落的像素。",
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "start_collapsed": {
+          "description": "進入播放時是否縮成一個點。",
+          "type": "boolean"
+        },
+        "avoid_selection": {
+          "description": "展開時是否自動避開被標記的元素。",
+          "type": "boolean"
+        }
+      }
+    },
+    "meetings_root": {
+      "description": "會議根目錄；每場會議在其下建立一個 YYYYMMDD-HHmm-slug 目錄。",
+      "$ref": "../common.schema.json#/$defs/portable_path"
+    },
+    "storage": {
+      "type": "object",
+      "required": [
+        "blob_threshold_bytes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "blob_threshold_bytes": {
+          "description": "內容超過這個大小就改放 blobs/。",
+          "type": "integer",
+          "minimum": 1024
+        }
+      }
+    },
+    "checkpoint": {
+      "description": "自動 checkpoint 的間隔；兩個條件先到者觸發。",
+      "type": "object",
+      "required": [
+        "every_events",
+        "every_minutes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "every_events": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "every_minutes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "ai_revision_policy": {
+      "description": "AI 提出的修改如何生效。propose：先提案，由人接受後才套用；auto_style_only：只有純樣式的操作（set_style、set_class、set_css_rule）自動套用，其餘先提案；auto：全部自動套用。三個值都有同一個例外：帶有主動內容標記（script、事件屬性、javascript: 網址等）的操作一律先成為提案。",
+      "$ref": "../common.schema.json#/$defs/revision_policy"
+    },
+    "answer_refs": {
+      "description": "AI 回答裡的引用。引擎核對引用的原文片段確實在所指的那一頁或那份資料裡之後，畫面才把它顯示成連結。",
+      "type": "object",
+      "required": [
+        "unverified"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "unverified": {
+          "description": "核對不到原文的引用怎麼顯示。show_marked：顯示但標示未核對；hide：不顯示。",
+          "enum": [
+            "show_marked",
+            "hide"
+          ]
+        }
+      }
+    },
+    "deck_text": {
+      "description": "AI 怎麼取得投影片的文字。",
+      "type": "object",
+      "required": [
+        "inline_max_chars"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inline_max_chars": {
+          "description": "整份投影片的文字不超過這個字元數，而且 AI 是由 app 啟動的，就整份放進該 session 的開場；超過就改用工具讀。0 表示一律用工具。字元數是引擎在 prepare 階段建立的每頁文字加上頁的標示之後的總和。",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "briefing": {
+      "description": "會前重點摘要：這場會議有哪些資訊、可以用哪些工具、助手的能耐與界線。",
+      "type": "object",
+      "required": [
+        "show"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "show": {
+          "description": "進入 ready 階段時是否顯示摘要卡。",
+          "type": "boolean"
+        }
+      }
+    },
+    "context": {
+      "description": "會前資料。加入的檔案在 prepare 階段存成會議目錄內的快照。repo 不存快照。",
+      "type": "object",
+      "required": [
+        "accept"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "accept": {
+          "description": "可以加入的檔案種類（副檔名）。第一版只收純文字類。",
+          "type": "array",
+          "items": {
+            "enum": [
+              "md",
+              "txt",
+              "csv",
+              "json",
+              "html"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      }
+    },
+    "display": {
+      "description": "螢幕與視窗。尺寸是邏輯解析度。",
+      "type": "object",
+      "required": [
+        "min_logical",
+        "slide_min_width",
+        "drawer_when_narrow"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "min_logical": {
+          "description": "支援的最小螢幕。",
+          "type": "object",
+          "required": [
+            "w",
+            "h"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "w": {
+              "type": "integer",
+              "minimum": 640
+            },
+            "h": {
+              "type": "integer",
+              "minimum": 480
+            }
+          }
+        },
+        "slide_min_width": {
+          "description": "投影片等比例縮小之後的最小顯示寬度。",
+          "type": "integer",
+          "minimum": 320
+        },
+        "drawer_when_narrow": {
+          "description": "螢幕太窄、抽屜放不下時的做法。overlay：抽屜蓋在投影片上並標示；shrink：投影片繼續縮小。",
+          "enum": [
+            "overlay",
+            "shrink"
+          ]
+        }
+      }
+    }
+  }
+}

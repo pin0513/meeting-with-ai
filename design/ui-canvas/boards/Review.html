@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>A11 會後處理</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</head>
+<body>
+<div class="mw-part" data-part="Review"><div style="min-height: 900px; box-sizing: border-box; background: #0B0C0E; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 16px 32px; border-bottom: 1px solid #23272D">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 12px; color: #A7AEB8; letter-spacing: .08em">MeetingWithAI</span>
+      <span style="font-size: 18px; font-weight: 700">Q4 專案進度檢討（樣本會議）</span>
+    </div>
+    <nav aria-label="會議階段" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 420px">
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">1 設定</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">2 準備</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">3 就緒</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">4 進行中</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #1A1D21; color: #C9CED6">5 收尾</span>
+      <span style="padding: 6px 14px; border-radius: 999px; background: #F5A524; color: #1A1206; font-weight: 700">6 會後處理</span>
+    </nav>
+  </header>
+
+  <main style="display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px 32px; align-items: flex-start">
+
+    <section aria-label="筆記清單" style="flex: 999 1 520px; min-width: 0; background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700; flex: 1">會議中留下的筆記，已選 3 則</h2>
+        <div role="tablist" style="display: flex; gap: 6px">
+          <button type="button" role="tab" aria-selected="true" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #4A515B; border-radius: 22px; color: #ECEEF0; font-weight: 600; cursor: pointer">全部 5</button>
+          <button type="button" role="tab" aria-selected="false" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #2E333A; border-radius: 22px; color: #C9CED6; cursor: pointer">待處理 3</button>
+        </div>
+      </div>
+
+      <label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: #1A1D21; border: 1px solid #2A2F36; border-radius: 10px; min-height: 44px">
+        <input type="checkbox" checked style="width: 20px; height: 20px; margin-top: 2px; accent-color: #F5A524; flex: none">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span>標題要直接寫出這頁要大家決定什麼。</span>
+          <span style="font-size: 12px; color: #A7AEB8">第 3 頁 · 標題 · Paul</span>
+        </span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #3A2A0A; color: #FFC966; font-size: 12px; flex: none">待處理</span>
+      </label>
+
+      <label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: #1A1D21; border: 1px solid #2A2F36; border-radius: 10px; min-height: 44px">
+        <input type="checkbox" checked style="width: 20px; height: 20px; margin-top: 2px; accent-color: #F5A524; flex: none">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span>這 12 件是同一個原因，還是各自卡住？</span>
+          <span style="font-size: 12px; color: #A7AEB8">第 3 頁 · 權限審查 × 逾期 · 小芳 · AI 回覆：投影片沒有寫原因</span>
+        </span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #3A2A0A; color: #FFC966; font-size: 12px; flex: none">待處理</span>
+      </label>
+
+      <label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: #1A1D21; border: 1px solid #2A2F36; border-radius: 10px; min-height: 44px">
+        <input type="checkbox" style="width: 20px; height: 20px; margin-top: 2px; accent-color: #F5A524; flex: none">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span>把「無」改成「已結案」。</span>
+          <span style="font-size: 12px; color: #A7AEB8">第 3 頁 · 表單流程 × 逾期 · AI 提案，Paul 已同意</span>
+        </span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #12301F; color: #7BE3A6; font-size: 12px; flex: none">已套用</span>
+      </label>
+
+      <label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: #1A1D21; border: 1px solid #2A2F36; border-radius: 10px; min-height: 44px">
+        <input type="checkbox" checked style="width: 20px; height: 20px; margin-top: 2px; accent-color: #F5A524; flex: none">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span>圖例看不出哪一條線是目標值。</span>
+          <span style="font-size: 12px; color: #A7AEB8">第 5 頁 · 趨勢圖 · 阿哲</span>
+        </span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #3A2A0A; color: #FFC966; font-size: 12px; flex: none">待處理</span>
+      </label>
+
+      <label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: #1A1D21; border: 1px solid #2A2F36; border-radius: 10px; min-height: 44px">
+        <input type="checkbox" style="width: 20px; height: 20px; margin-top: 2px; accent-color: #F5A524; flex: none">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+          <span>Paul 把「逾期 12 件」改成紅色粗體。</span>
+          <span style="font-size: 12px; color: #A7AEB8">第 3 頁 · 樣式修改 · 沒有對應的筆記</span>
+        </span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #12301F; color: #7BE3A6; font-size: 12px; flex: none">已套用</span>
+      </label>
+    </section>
+
+    <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">給正本的修改清單</h2>
+        <div style="font-size: 13px; color: #A7AEB8">投影片是由 md 產生的。把選取的 3 則整理成一份清單，交給 AI 去改 md，下次重新產生時修改才不會消失。</div>
+        <pre style="margin: 0; padding: 14px; background: #0F1113; border: 1px solid #343A42; border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; color: #D5DAE1; white-space: pre-wrap; overflow-x: auto">請修改這份報告：decks/q4-progress.html
+正本是 md：decks/q4-progress.md
+
+逐點修改：
+1. 第 3 頁「風險明細」· 標題
+   原文：「風險明細：三項逾期要在本週決定」
+   要改：標題要直接寫出這頁要大家決定什麼
+2. 第 3 頁「風險明細」· 權限審查 × 逾期
+   原文：「逾期 12 件」
+   要改：補上逾期原因
+3. 第 5 頁 · 趨勢圖
+   要改：圖例標出哪一條線是目標值</pre>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button type="button" style="height: 44px; padding: 0 16px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">放進 AI 的輸入框，不送出</button>
+          <button type="button" style="height: 44px; padding: 0 16px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">複製</button>
+        </div>
+      </section>
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <div style="flex: 1 1 260px; min-width: 0">
+          <div style="font-weight: 700">修補後的投影片</div>
+          <div style="font-size: 13px; color: #A7AEB8">含會議中已套用的 2 筆修改。原始檔沒有被改動。</div>
+        </div>
+        <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">匯出 HTML</button>
+      </section>
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <div style="flex: 1 1 260px; min-width: 0">
+          <div style="font-weight: 700">會議記錄</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #A7AEB8">minutes.md</div>
+        </div>
+        <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">開啟</button>
+      </section>
+
+      <section style="background: #16191D; border: 1px solid #2A2F36; border-radius: 12px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <div style="flex: 1 1 260px; min-width: 0">
+          <div style="font-weight: 700">交接給下一個 AI session</div>
+          <div style="font-size: 13px; color: #A7AEB8">產生 handoff 資料夾：未處理的筆記、已做的決定、下一步。</div>
+        </div>
+        <button type="button" style="height: 44px; padding: 0 16px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">產生交接</button>
+      </section>
+    </div>
+  </main>
+</div></div>
+<script>
+(function () {
+  if (window.parent === window) return;
+  var say = function (m) { m.source = 'mwai-canvas'; window.parent.postMessage(m, '*'); };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-board]') : null;
+    if (!a) return;
+    e.preventDefault();
+    say({ type: 'goto', board: a.getAttribute('data-board') });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') say({ type: 'esc' });
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      var t = e.target && e.target.tagName;
+      if (t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') say({ type: 'step', dir: e.key === 'ArrowLeft' ? -1 : 1 });
+    }
+  });
+})();
+</script>
+</body>
+</html>

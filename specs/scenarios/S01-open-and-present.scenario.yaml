@@ -1,0 +1,162 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s01-open-and-present
+title: 開檔（本機檔與網址）、AI 取得投影片結構、全螢幕播放
+summary: Paul 選一份本機的 HTML 投影片建立會議；app 存快照、建大綱、啟動 AI；AI 透過大綱了解架構；全螢幕播放並翻頁。接著 Paul 另開一場會議，這次貼上網址：app 把網頁抓成本機快照，之後建大綱與播放都只用快照，不再對外連線。
+covers:
+  invariants: [I1, I6]
+  requirements: [R01, R04, R05, R19, R25]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  agent: { adapter: mock, cassette: cassettes/s01.cassette.ndjson }
+  # 假的 NetFetch：只有這個網址會得到回應（內容與本機樣本相同），其餘對外連線一律失敗並留下記錄。
+  net:
+    responses:
+      - url: "https://decks.example.test/weekly/index.html"
+        status: 200
+        content_type: text/html; charset=utf-8
+        body: fixtures/decks/stage-hash-12p.html
+  clock: { mode: virtual, start: "2026-01-05T09:50:00+08:00" }
+  ids: { seed: 1 }
+steps:
+  - id: create
+    say: Paul 選了這週的週報投影片，建立一場會議。
+    do: { intent: meeting.create, data: { title: 專案週會, deck: { source: { kind: file, path: "{source}" } } } }
+    expect:
+      - fact: { type: log.opened, where: { seq: 1 } }
+      - fact: { type: meeting.created, where: { "data.operator": paul } }
+      - file: { path: "{meetingDir}/events.ndjson", exists: true }
+      - file: { path: "{meetingDir}/meeting.yaml", exists: true }
+
+  - id: load
+    say: app 讀入投影片、在會議目錄存一份快照，並認出這是固定舞台加 hash 翻頁的格式。
+    do: { intent: deck.load, data: { source: { kind: file, path: "{source}" } } }
+    expect:
+      - fact: { type: deck.loaded, where: { "data.profile": stage-hash, "data.slide_count": 12, "data.deck_rev": 1, "data.source.kind": file } }
+      - file: { path: "{meetingDir}/source/deck.r1.html", same_as: "{source}" }
+      - file: { path: "{meetingDir}/work/deck.html", exists: true }
+      - file: { path: "{source}", unchanged: true }
+
+  - id: prepare
+    say: 進入準備階段。app 建立大綱，並把這場會議的生效設定凍結成一個檔案。
+    do: { intent: meeting.phase.advance, data: { to: prepare } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.from": setup, "data.to": prepare } }
+      - fact: { type: deck.outline.built, where: { "data.slide_count": 12, "actor.kind": engine, "actor.via": internal } }
+      - file: { path: "{meetingDir}/config.resolved.json", exists: true }
+
+  - id: attach
+    say: app 啟動代管的 AI session。
+    do: { intent: agent.attach, data: { agent: ai } }
+    expect:
+      - fact: { type: agent.attached, where: { "data.agent": ai, "data.delivery": push } }
+
+  - id: kickoff
+    say: AI 先讀大綱，而不是把整份 HTML 讀進去，然後回報已就緒。
+    do: { intent: agent.kickoff, data: { agent: ai } }
+    expect:
+      - fact: { type: ai.tool.called, where: { "data.tool": deck_outline, "data.ok": true } }
+      - fact: { type: agent.ready, where: { "actor.kind": agent, "actor.id": ai } }
+
+  - id: ready
+    say: 準備完成。
+    do: { intent: meeting.phase.advance, data: { to: ready } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": ready } }
+
+  - id: live
+    say: 會議開始。
+    do: { intent: meeting.phase.advance, data: { to: live } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": live } }
+      - state: { path: deck.current.index, equals: 1 }
+
+  - id: fullscreen
+    say: Paul 切到全螢幕播放。小助手縮成一個點，不擋投影片。
+    via: ui
+    do: { ui: invoke, target: { action: presentation.fullscreen } }
+    expect:
+      - ui: { widget: deck, fullscreen: true }
+      - ui: { widget: assistant, collapsed: true }
+      - dom: { selector: "#deck > .stage.active > section.slide", count: 1 }
+
+  - id: next
+    say: 翻到下一頁。翻頁從發出到記錄完成要在 100 毫秒內。
+    do: { intent: deck.navigate, data: { by: 1 } }
+    expect:
+      - fact: { type: deck.navigated, where: { "data.from": 1, "data.to": 2, "subject.slide.index": 2 }, within_ms: 100 }
+      - file: { path: "{source}", unchanged: true }
+      - state: { path: net.requests, length: 0 }
+      - invariant: { id: I1 }
+      - invariant: { id: I6 }
+
+  # ── 第二段：以網址為來源 ──
+  # 第一版只支援不需登入、可抓成本機快照的靜態頁。
+
+  - id: close_first
+    say: 第一場會議結束。
+    do: { intent: meeting.close, data: { reason: completed } }
+    expect:
+      - fact: { type: meeting.closed, where: { "data.reason": completed } }
+
+  - id: create_from_url
+    say: Paul 另開一場會議。這次不選檔案，而是貼上投影片的網址；這場會議不使用 AI。
+    do:
+      intent: meeting.create
+      data:
+        title: 專案週會（網址來源）
+        deck: { source: { kind: url, url: "https://decks.example.test/weekly/index.html" } }
+        agents: []
+    expect:
+      - fact: { type: log.opened, where: { seq: 1 } }
+      - fact: { type: meeting.created, where: { "data.operator": paul } }
+      - file: { path: "{meetingDir}/meeting.yaml", contains: "kind: url" }
+
+  - id: load_url
+    say: app 把網頁抓下來，存成會議目錄裡的一份本機快照。對外連線只有這一次。
+    do: { intent: deck.load, data: { source: { kind: url, url: "https://decks.example.test/weekly/index.html" } } }
+    expect:
+      - fact:
+          type: deck.loaded
+          where:
+            "data.source.kind": url
+            "data.source.location": "https://decks.example.test/weekly/index.html"
+            "data.snapshot": source/deck.r1.html
+            "data.deck_rev": 1
+            "data.profile": stage-hash
+            "data.slide_count": 12
+      - file: { path: "{meetingDir}/source/deck.r1.html", exists: true, same_as: fixtures/decks/stage-hash-12p.html }
+      - file: { path: "{meetingDir}/work/deck.html", exists: true }
+      - state: { path: net.requests, length: 1 }
+
+  - id: prepare_url
+    say: 進入準備階段。大綱照樣建立，用的是本機快照，沒有再連出去。
+    do: { intent: meeting.phase.advance, data: { to: prepare } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": prepare } }
+      - fact: { type: deck.outline.built, where: { "data.deck_rev": 1, "data.slide_count": 12 } }
+      - state: { path: net.requests, length: 1 }
+
+  - id: ready_url
+    say: 準備完成。
+    do: { intent: meeting.phase.advance, data: { to: ready } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": ready } }
+
+  - id: live_url
+    say: 會議開始，播放的是工作副本。
+    do: { intent: meeting.phase.advance, data: { to: live } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": live } }
+      - dom: { selector: "#deck > .stage.active > section.slide", count: 1 }
+
+  - id: play_url
+    say: 翻兩頁。從抓完快照到現在，app 與投影片頁面都沒有再對外連線；就算網路斷了也能照常播放。
+    do: { intent: deck.navigate, data: { to: 3 } }
+    expect:
+      - fact: { type: deck.navigated, where: { "data.from": 1, "data.to": 3, "subject.slide.index": 3 }, within_ms: 100 }
+      - state: { path: net.requests, length: 1 }
+      - file: { path: "{meetingDir}/source/deck.r1.html", unchanged: true }

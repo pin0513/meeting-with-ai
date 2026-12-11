@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=specs/schemas/config/quick-actions.schema.json
+# 草稿：四個快捷按鈕的 prompt 範本與暫定值。說明見 PROPOSAL-quick-actions.md。
+# 這不是生效的設定。生效的是 specs/config-defaults/quick-actions.yaml，Paul 確認後才搬過去。
+# tools/ai-smoke-quick-actions.mjs 把這個檔放進暫存的設定目錄（全域層），用真實模型各跑一次。
+schema: mwai.config.quick-actions/1
+
+actions:
+  - id: question
+    label: "?"
+    hotkey: Mod+1
+    target_role: responder
+    needs_anchor: false
+    auto_note: true
+    prompt_template: "與會者對第 {{slide.index}} 頁「{{slide.title}}」提問。選取的內容：「{{selection.text}}」（空白表示沒有選取）。與會者的話：「{{custom}}」（空白表示沒有）。請先用一句話直接回答，必要時再補一句說明，全部不超過三句；依投影片內容回答並附出處，投影片沒有依據就說沒有依據。"
+
+  - id: exclaim
+    label: "!"
+    hotkey: Mod+2
+    target_role: scribe
+    needs_anchor: false
+    auto_note: false
+    prompt_template: "與會者把這一點標為重點：第 {{slide.index}} 頁「{{slide.title}}」的「{{selection.text}}」（空白表示沒有選取）。與會者的話：「{{custom}}」（空白表示沒有）。請用 minutes_append 在這一頁的會議記錄下寫一條，開頭標「重點」，一句話寫出內容。只寫投影片與與會者的話裡有的內容，不要加入推論，也不要回答問題。"
+
+  - id: why
+    label: why
+    hotkey: Mod+3
+    target_role: responder
+    needs_anchor: false
+    auto_note: false
+    prompt_template: "與會者追問原因：第 {{slide.index}} 頁「{{slide.title}}」的「{{selection.text}}」（空白表示沒有選取）。與會者的話：「{{custom}}」（空白表示沒有）。請說明它背後的一層原因：是數字就說明來源與算法（分子、分母、統計期間），是結論或決策就說明投影片列出的依據。只用投影片與會前資料裡有的內容並附出處，三句以內；投影片沒有交代原因時，用 not_found 回答，並說明要問誰或查什麼才能知道。"
+
+  - id: how-to-better
+    label: how to better
+    hotkey: Mod+4
+    target_role: editor
+    needs_anchor: false
+    auto_note: false
+    prompt_template: "與會者想知道第 {{slide.index}} 頁「{{slide.title}}」的「{{selection.text}}」（空白表示沒有選取）可以怎麼改善。與會者的話：「{{custom}}」（空白表示沒有）。可以提出你自己的建議，並與投影片上的事實分開標示：回答分兩段，第一段標題「投影片上的事實」，只寫投影片上寫的內容並附頁碼；第二段標題「我的建議」，最多三點，每點一句並附理由，投影片上沒有的建議也可以提。不要把建議寫成投影片上的事實。只有在與會者的話明確要求修改投影片時，才用 rev_propose 提出一筆修改提案。"

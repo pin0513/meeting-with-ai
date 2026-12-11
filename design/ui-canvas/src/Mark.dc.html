@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A4 選取與標記</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #000000; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; justify-content: center; position: relative">
+
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 20px; font-size: 13px; color: #A7AEB8">
+    <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #F5A524"></span>選取模式：點投影片上的任一元素</span>
+    <span>Esc 離開選取模式</span>
+  </div>
+
+  <dc-import name="Slide" selected="cell" hint-size="100%,810px"></dc-import>
+
+  <div style="padding: 10px 20px; font-size: 13px; color: #A7AEB8">輸入框會自動避開被選取的元素，也可以拖到別的位置</div>
+
+  <div style="position: absolute; right: 20px; top: 190px">
+    <dc-import name="Assistant" active="select" hint-size="88px,470px"></dc-import>
+  </div>
+
+  <section aria-label="標記輸入" style="position: absolute; left: 56px; bottom: 56px; width: 560px; max-width: calc(100% - 180px); box-sizing: border-box; background: #1A1D21; border: 1px solid #343A42; border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: 16px; display: flex; flex-direction: column; gap: 12px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <span style="font-size: 12px; color: #A7AEB8">第 3 頁 · 風險明細 › 表格 › 權限審查 × 逾期</span>
+      <span style="padding: 2px 8px; border-radius: 999px; background: #12301F; color: #7BE3A6; font-size: 12px">定位唯一命中</span>
+    </div>
+
+    <div style="padding: 8px 12px; border-left: 3px solid #F5A524; background: #23272D; border-radius: 0 8px 8px 0; color: #ECEEF0">逾期 12 件</div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <label for="who" style="font-size: 12px; color: #A7AEB8">現在是誰在說</label>
+      <select id="who" style="height: 44px; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 0 10px">
+        <option>小芳（PM）</option>
+        <option>Paul（主持）</option>
+        <option>阿哲（QA）</option>
+      </select>
+    </div>
+
+    <label for="note" style="font-size: 12px; color: #A7AEB8">筆記或提問</label>
+    <textarea id="note" rows="3" placeholder="寫下看不懂或不滿意的地方，也可以用系統聽寫" style="box-sizing: border-box; width: 100%; background: #0F1113; border: 1px solid #343A42; border-radius: 8px; color: #ECEEF0; padding: 12px; resize: vertical">這 12 件是同一個原因，還是各自卡住？</textarea>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <button type="button" style="min-width: 44px; height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 700; cursor: pointer">?</button>
+      <button type="button" style="min-width: 44px; height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 700; cursor: pointer">!</button>
+      <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 600; cursor: pointer">why</button>
+      <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 22px; color: #ECEEF0; font-weight: 600; cursor: pointer">how to better</button>
+      <span style="font-size: 12px; color: #A7AEB8">按鈕定義在 <span style="font-family: 'JetBrains Mono', monospace">quick-actions.yaml</span></span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end">
+      <a href="Notes.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 18px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; text-decoration: none">存成筆記</a>
+      <button type="button" style="height: 44px; padding: 0 18px; background: #F5A524; border: 0; border-radius: 8px; color: #1A1206; font-weight: 700; cursor: pointer">問 AI</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

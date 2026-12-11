@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# acp-claude：app 在背景啟動 Claude 的 ACP 轉接程式，以 Agent Client Protocol 對話（docs/13）。助手與對話模式預設用它。
+# 套件版本釘死（2026-12-10 查 npm：0.116.0），換版本只改這裡。認證沿用這台電腦上 Claude Code 的登入。
+schema: mwai.config.agent/1
+id: acp-claude
+adapter: acp
+display: Claude（ACP，背景執行）
+command:
+  argv: [npx, -y, "@agentclientprotocol/claude-agent-acp@0.116.0"]
+
+# 開始畫面與產生示範簡報前，先確認已經登入 Claude（docs/14）。登入一定由人操作。
+auth_check:
+  argv: [claude, auth, status]
+  timeout_ms: 20000
+  json_field: loggedIn
+  hint: 還沒登入 Claude。請在終端機執行 claude，依畫面完成登入（或執行 claude auth login），回來按「重新檢查」。
+
+# agent 自己的工具：讀與搜尋只准在起始目錄與工作目錄內，改檔、刪除、搬移、執行、連網一律拒絕（docs/13 D4）
+permissions:
+  fs_read: ["."]
+  fs_write: []
+  tools: by_role
+
+requires:
+  - id: node-npx
+    kind: cli
+    note: 第一次啟動會由 npx 下載套件，需要網路。
+  - id: claude-account
+    kind: account
+
+provides:
+  delivery: push
+  streaming: true
+  cancel: true
+  resume: true
+  draft_copy: false
+
+detect:
+  argv: [npx, --version]
+  timeout_ms: 5000
+
+install:
+  needs_consent: true
+  steps: []
+  manual:
+    - label: 登入 Claude
+      hint: 在終端機執行 claude 並完成登入；登入一定要由人操作。
+
+verify:
+  argv: [npx, --version]
+  timeout_ms: 5000
+
+fallback:
+  disables: [ask, quick_actions]
+  message: 助手沒有啟動。按「重新啟動」再試一次；仍然失敗時看對話模式的「啟動指令」，在終端機執行同一個指令看錯誤訊息。

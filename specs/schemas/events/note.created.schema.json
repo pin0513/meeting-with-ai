@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "note.created 的 data",
+  "description": "建立一則筆記。筆記 id 在 subject.note；掛在元素上時 subject.anchor 有值。",
+  "type": "object",
+  "required": [
+    "kind",
+    "body",
+    "version",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "$ref": "../common.schema.json#/$defs/note_kind"
+    },
+    "body": {
+      "$ref": "../common.schema.json#/$defs/content"
+    },
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "$ref": "../common.schema.json#/$defs/note_status"
+    },
+    "reply_to": {
+      "description": "kind 為 reply 時，被回覆的筆記。",
+      "$ref": "../common.schema.json#/$defs/note_id"
+    }
+  }
+}

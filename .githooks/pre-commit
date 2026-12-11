@@ -1,0 +1,18 @@
+#!/bin/sh
+# 提交前執行快層驗證（npm run verify -- --fast，目標 30 秒內）。任何一項失敗就中止這次提交。
+# 完整驗證（含所有 Electron 冒煙）在 pre-push 跑。
+# 臨時略過（不建議）：git commit --no-verify
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if [ ! -d node_modules ]; then
+  echo "pre-commit：找不到 node_modules，無法執行驗證。請先執行 npm install 再提交。" >&2
+  exit 1
+fi
+
+echo "pre-commit：執行 npm run verify -- --fast（快層）"
+if ! npm run --silent verify -- --fast; then
+  echo "" >&2
+  echo "pre-commit：驗證沒有通過，這次提交已中止。修正上面列出的項目後再提交一次。" >&2
+  exit 1
+fi

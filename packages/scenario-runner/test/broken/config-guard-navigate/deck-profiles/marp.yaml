@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../schemas/config/deck-profile.schema.json
+# marp：Marp 輸出的 HTML，每頁是 svg[data-marpit-svg] > foreignObject > section。
+# TODO-VERIFY: 只有 slide_selector 來自盤點結果。nav、volatile、positional_id_patterns 三項是依 Marp 的慣例填寫，
+#              尚未對實際的 Marp 輸出檔確認：
+#              （1）翻頁是否為 hash、格式是否為 #N、第一頁的 N 是多少；
+#              （2）目前頁是否以 bespoke-marp-active 這個 class 標示；
+#              （3）section 的 id 是否就是頁碼。
+schema: mwai.config.deck-profile/1
+id: marp
+display: Marp
+priority: 60
+
+detect:
+  all:
+    - { selector: "svg[data-marpit-svg] > foreignObject > section", min: 1 }
+
+slide_selector: "svg[data-marpit-svg] > foreignObject > section"
+title_selectors: ["h1", "h2", "h3"]
+
+nav:
+  kind: hash
+  pattern: "#{n}"
+  index_base: 1
+
+volatile:
+  classes: [bespoke-marp-active]
+  style_props: []
+
+stable_attrs: ["data-*", name, href, src, alt, aria-label]
+positional_id_patterns: ["^\\d+$"]

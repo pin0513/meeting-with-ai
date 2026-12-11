@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck.loaded 的 data",
+  "description": "來源已讀入並存成快照，工作副本已建立。",
+  "type": "object",
+  "required": [
+    "deck_rev",
+    "source",
+    "snapshot",
+    "profile",
+    "slide_count"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "deck_rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind",
+        "location",
+        "sha256",
+        "bytes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "file",
+            "url"
+          ]
+        },
+        "location": {
+          "description": "來源路徑（可攜寫法）或 URL。",
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "../common.schema.json#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "snapshot": {
+      "description": "快照相對於會議目錄的路徑，例如 source/deck.r1.html。",
+      "$ref": "../common.schema.json#/$defs/portable_path"
+    },
+    "profile": {
+      "description": "辨識出的 deck profile。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "slide_count": {
+      "description": "頁數；長文件是小節數。",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

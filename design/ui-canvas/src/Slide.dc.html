@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>元件：樣本投影片</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; aspect-ratio: 16 / 9; box-sizing: border-box; background: #FBFAF7; color: #1C2024; font-family: Inter, 'Noto Sans TC', sans-serif; padding: 40px 56px; display: flex; flex-direction: column; gap: 22px; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; font-size: 13px; color: #5B6470; letter-spacing: .04em">
+    <span>樣本投影片 · Q4 專案進度</span>
+    <span>03 / 24</span>
+  </div>
+
+  <div style="display: flex; align-items: flex-start; gap: 12px">
+    <h1 style="margin: 0; font-size: 36px; line-height: 1.25; font-weight: 700">風險明細：三項逾期要在本週決定</h1>
+    <sc-if value="{{ pins }}" hint-placeholder-val="{{ false }}">
+      <span role="img" aria-label="筆記 1" style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #B45309; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 8px">1</span>
+    </sc-if>
+  </div>
+
+  <div style="display: flex; flex-direction: column; border: 1px solid #D9D5CC; border-radius: 10px; overflow: hidden; font-size: 19px">
+    <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; background: #EFECE5; font-size: 14px; font-weight: 600; color: #3C444E">
+      <span style="padding: 12px 18px">項目</span>
+      <span style="padding: 12px 18px">負責</span>
+      <span style="padding: 12px 18px">狀態</span>
+      <span style="padding: 12px 18px">逾期</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; border-top: 1px solid #D9D5CC; align-items: center">
+      <span style="padding: 14px 18px; font-weight: 600">權限審查</span>
+      <span style="padding: 14px 18px">平台組</span>
+      <span style="padding: 14px 18px">進行中</span>
+      <sc-if value="{{ cellPlain }}" hint-placeholder-val="{{ true }}">
+        <span style="padding: 14px 18px">逾期 12 件</span>
+      </sc-if>
+      <sc-if value="{{ cellSelected }}" hint-placeholder-val="{{ false }}">
+        <span style="padding: 14px 18px; display: flex; align-items: center; gap: 10px; outline: 3px solid #D97706; outline-offset: -3px; background: #FFF4DC">逾期 12 件
+          <span role="img" aria-label="筆記 2" style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #B45309; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+        </span>
+      </sc-if>
+      <sc-if value="{{ cellEdited }}" hint-placeholder-val="{{ false }}">
+        <span style="padding: 14px 18px; color: #B3261E; font-weight: 700; font-size: 22px; outline: 3px solid #D97706; outline-offset: -3px; background: #FFF4DC">逾期 12 件</span>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ rowPlain }}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; border-top: 1px solid #D9D5CC; align-items: center">
+        <span style="padding: 14px 18px; font-weight: 600">報表匯出</span>
+        <span style="padding: 14px 18px">報表組</span>
+        <span style="padding: 14px 18px">待排程</span>
+        <span style="padding: 14px 18px">逾期 5 件</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ rowCited }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; border-top: 1px solid #D9D5CC; align-items: center; outline: 3px solid #1D4ED8; outline-offset: -3px; background: #E4EDFF">
+        <span style="padding: 14px 18px; font-weight: 600">報表匯出</span>
+        <span style="padding: 14px 18px">報表組</span>
+        <span style="padding: 14px 18px">待排程</span>
+        <span style="padding: 14px 18px; display: flex; align-items: center; gap: 10px">逾期 5 件
+          <span role="img" aria-label="AI 的回答引用了這一列" style="flex: none; padding: 2px 8px; border-radius: 4px; background: #1D4ED8; color: #FFFFFF; font-size: 12px; font-weight: 700">AI 引用</span>
+        </span>
+      </div>
+    </sc-if>
+
+    <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.6fr; border-top: 1px solid #D9D5CC; align-items: center">
+      <span style="padding: 14px 18px; font-weight: 600">表單流程</span>
+      <span style="padding: 14px 18px">表單組</span>
+      <span style="padding: 14px 18px">已完成</span>
+      <span style="padding: 14px 18px; display: flex; align-items: center; gap: 10px">無
+        <sc-if value="{{ pins }}" hint-placeholder-val="{{ false }}">
+          <span role="img" aria-label="筆記 3，由 AI 回覆" style="flex: none; width: 26px; height: 26px; border-radius: 6px; background: #1D4ED8; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+        </sc-if>
+      </span>
+    </div>
+  </div>
+
+  <p style="margin: 0; font-size: 16px; color: #3C444E; max-width: 760px">本頁數字為樣本資料，用來示範標記、提問與修改。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"selected":{"editor":"enum","options":["none","cell"],"default":"none"},"pins":{"editor":"boolean","default":false},"edited":{"editor":"boolean","default":false},"cited":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+const sel = this.props.selected ?? 'none';
+const edited = this.props.edited === true;
+const cited = this.props.cited === true;
+return {
+pins: this.props.pins === true,
+cellEdited: edited,
+cellSelected: !edited && sel === 'cell',
+cellPlain: !edited && sel !== 'cell',
+rowCited: cited,
+rowPlain: !cited
+};
+}
+}
+</script>
+</body>
+</html>

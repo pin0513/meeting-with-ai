@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "log.opened 的 data",
+  "description": "新的記錄檔建立時寫入，一定是 seq 1。",
+  "type": "object",
+  "required": [
+    "format",
+    "engine_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "mwai.events/1"
+    },
+    "engine_version": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

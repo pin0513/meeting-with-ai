@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck.navigated 的 data",
+  "description": "目前頁變更。目標頁在 subject.slide。",
+  "type": "object",
+  "required": [
+    "from",
+    "to"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "from": {
+      "description": "變更前的頁；先前沒有目前頁時為 null。",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "to": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "from_ref": {
+      "description": "這次翻頁是人點了回答裡的出處連結時才有：是哪一筆 ai.answered 的第幾個出處。",
+      "type": "object",
+      "required": ["answered_seq", "index"],
+      "additionalProperties": false,
+      "properties": {
+        "answered_seq": { "type": "integer", "minimum": 1 },
+        "index": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

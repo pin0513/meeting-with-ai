@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s18-context-sources
+title: 會前資料：存成快照、回答標明出處、來源更新後仍以快照為準
+summary: Paul 在會議準備階段加入一份說明文件。它被存成會議目錄內的快照，AI 回答時引用它並標明出處，Paul 點出處在預覽面板打開，不離開目前這一頁。接著驗證不收的檔案種類會被拒絕、原始檔之後被改也不影響回答、AI 讀不到清單以外的資料，以及會議目錄搬移後資料還在。
+covers:
+  invariants: [I1, I11]
+  requirements: [R21, R27]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  azhe: { display: 阿哲, role: QA }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  # 卡帶：第一次提問用 context_search 找到答案；第二次嘗試讀一份不存在的資料；搬移後的提問同第一次。
+  agent: { adapter: mock, cassette: cassettes/s18.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T09:40:00+08:00" }
+  ids: { seed: 18 }
+  meeting: { phase: setup }
+steps:
+  - id: write_notes
+    say: Paul 手邊有一份「逾期怎麼算」的說明，投影片裡沒有這段內容。
+    do:
+      fs: write
+      path: "{sandbox}/handouts/overdue-rules.md"
+      content: |
+        # 逾期的計算方式
+
+        超過預定完成日仍未關閉的工單算逾期，包含從上週延續下來的。
+        等待客戶回覆的工單不計入逾期天數。
+    expect:
+      - file: { path: "{sandbox}/handouts/overdue-rules.md", exists: true }
+
+  - id: add_context
+    say: Paul 把它加進這場會議。app 在會議目錄裡存一份快照。
+    do: { intent: context.add, data: { kind: file, path: "{sandbox}/handouts/overdue-rules.md", about: 逾期的計算方式 } }
+    expect:
+      - fact: { type: context.added, where: { "data.source": c_0001, "data.kind": file, "data.type": md } }
+      - file: { path: "{meetingDir}/context/c_0001.md", same_as: "{sandbox}/handouts/overdue-rules.md" }
+      - invariant: { id: I11 }
+
+  - id: add_pdf
+    say: 第一版只收純文字類。Paul 試著加一份 PDF，被拒絕並說明原因。
+    do: { intent: context.add, data: { kind: file, path: "{sandbox}/handouts/contract.pdf" } }
+    expect:
+      - fact: { type: intent.rejected, where: { "data.intent": context.add, "data.reason": unsupported_type } }
+      - fact: { type: context.added, absent: true }
+
+  - id: to_prepare
+    say: 進入準備階段，AI 接入。
+    do: { intent: meeting.phase.advance, data: { to: prepare } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": prepare } }
+
+  - id: attach
+    say: AI 的 kickoff 回報它讀了哪些資料。
+    do: { intent: agent.attach, data: { agent: ai } }
+    expect:
+      - fact: { type: agent.attached, where: { "data.agent": ai } }
+      - fact: { type: ai.tool.called, where: { "data.tool": context_list, "data.ok": true } }
+      - fact: { type: agent.ready, where: { "data.context": { contains: overdue-rules.md } } }
+
+  - id: to_ready
+    say: 準備完成。
+    do: { intent: meeting.phase.advance, data: { to: ready } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": ready } }
+
+  - id: to_live
+    say: 開始會議。
+    do: { intent: meeting.phase.advance, data: { to: live } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": live } }
+
+  - id: ask
+    say: 阿哲問等客戶回覆的工單算不算逾期。投影片沒有寫，答案在會前資料裡。
+    as: azhe
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 等客戶回覆的工單算不算逾期？
+      submit: true
+    expect:
+      - fact: { type: ai.tool.called, where: { "data.tool": context_search, "data.ok": true } }
+      - fact:
+          type: ai.answered
+          where:
+            "data.status": found
+            "data.refs.0.kind": context
+            "data.refs.0.source": c_0001
+            "data.refs.0.verified": true
+            "data.refs.0.lines.from": { exists: true }
+      - ui: { widget: ai_window, part: answer_ref, item: 0, link: true, text: { contains: overdue-rules.md } }
+
+  - id: open_ref
+    say: Paul 點出處。那份資料在預覽面板打開並捲到被引用的那一段，投影片留在原來那一頁。
+    via: ui
+    do: { ui: click, target: { widget: ai_window, part: answer_ref, item: 0 } }
+    expect:
+      - ui: { widget: context_preview, visible: true, text: { contains: 不計入逾期天數 } }
+      - fact: { type: deck.navigated, absent: true }
+
+  - id: origin_changes
+    say: 會議中有人改了原始檔。快照不會跟著變，畫面提示來源已更新。
+    do:
+      fs: append
+      path: "{sandbox}/handouts/overdue-rules.md"
+      content: 2026 年起改為計入。
+    expect:
+      - fact: { type: context.source.changed, where: { "data.source": c_0001 } }
+      - file: { path: "{meetingDir}/context/c_0001.md", not_contains: 2026 年起改為計入 }
+      - ui: { widget: context_preview, part: source_updated, visible: true }
+      - invariant: { id: I1 }
+
+  - id: read_outside
+    say: 卡帶讓 AI 嘗試讀一份不在清單裡的資料。工具回傳找不到，AI 讀不到清單以外的東西。
+    as: azhe
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: ask_input }
+      text: 合約裡的罰則怎麼寫？
+      submit: true
+    expect:
+      - fact: { type: ai.tool.called, where: { "data.tool": context_read, "data.ok": false, "data.error.code": not_found } }
+      - fact: { type: ai.answered, where: { "data.status": not_found, "data.refs": { length: 0 } } }
+
+  - id: stop
+    say: 關掉 app。
+    do: { engine: stop }
+    expect:
+      - file: { path: "{meetingDir}/context/c_0001.md", exists: true }
+
+  - id: move
+    say: 把整個會議目錄搬到別的位置。
+    do: { fs: move, from: "{meetingDir}", path: "{sandbox}/relocated/weekly-review-moved" }
+    expect:
+      - file: { path: "{sandbox}/relocated/weekly-review-moved/context/c_0001.md", exists: true }
+
+  - id: reopen
+    say: 從新位置重開。會前資料還在，因為 AI 讀的是目錄裡的快照，不是原始檔。
+    do: { engine: start, meeting_dir: "{sandbox}/relocated/weekly-review-moved" }
+    expect:
+      - fact: { type: engine.started }
+      - state: { path: context.sources, length: 1 }
+      - invariant: { id: I11 }

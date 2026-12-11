@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meeting.phase.changed 的 data",
+  "description": "會議階段變更。",
+  "type": "object",
+  "required": [
+    "from",
+    "to"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "from": {
+      "$ref": "../common.schema.json#/$defs/phase"
+    },
+    "to": {
+      "$ref": "../common.schema.json#/$defs/phase"
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "scenario.step.failed 的 data",
+  "description": "劇情腳本的一步失敗。",
+  "type": "object",
+  "required": [
+    "scenario",
+    "step",
+    "duration_ms",
+    "failures"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "scenario": {
+      "type": "string",
+      "minLength": 1
+    },
+    "step": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "expect_index",
+          "kind",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "expect_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "enum": [
+              "fact",
+              "state",
+              "file",
+              "dom",
+              "ui",
+              "invariant"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

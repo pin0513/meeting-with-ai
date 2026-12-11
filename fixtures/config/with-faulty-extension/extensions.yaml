@@ -1,0 +1,119 @@
+# yaml-language-server: $schema=../schemas/config/extensions.schema.json
+# extensions.yaml：啟用的擴充與順序。middleware 依這裡的順序執行。
+# 內建功能也用同一套擴充機制實作，所以同樣列在這裡；把 enabled 改成 false 就能停用。
+#
+# 規則：
+#   - middleware 超過 budget_ms 或丟出例外 → 跳過並記 ext.fault；標 guard: true 的改為拒絕該 intent。
+#   - 安全類 intent（ai.cancel、rev.undo、meeting.close）任何擴充都只能觀察；guard: true 的 middleware 不得把它們列在 on。
+# ⓘ [通知] 以下內建擴充的 id 是規格階段的暫定命名，實作時若調整，以這個檔案為準同步修改。
+schema: mwai.config.extensions/1
+
+defaults:
+  budget_ms: 200
+
+extensions:
+  # ── middleware（攔截 intent）──
+  - id: builtin.auth-guard
+    kind: middleware
+    source: builtin
+    enabled: true
+    guard: true
+    on: ["agent.*", "note.*", "mark.*", "rev.propose", "rev.apply", "rev.reject", "config.set", "deck.load", "deck.reload"]
+    about: 驗證寫入類 intent 的 token 與 actor。投影片頁面可發的 intent 白名單在進入 gate 之前就由引擎過濾並蓋上 actor，不經過擴充。
+  - id: builtin.phase-guard
+    kind: middleware
+    source: builtin
+    enabled: true
+    guard: true
+    on: ["meeting.phase.advance", "deck.load", "deck.reload", "mark.*", "note.*", "rev.propose", "rev.apply", "rev.reject", "ai.ask", "config.set"]
+    about: 檢查這個 intent 在目前的會議階段是否允許。
+  - id: builtin.base-guard
+    kind: middleware
+    source: builtin
+    enabled: true
+    guard: true
+    on: ["note.create", "note.edit", "note.revert", "note.set_status", "rev.propose", "rev.apply", "rev.reject", "mark.reattach"]
+    about: 會改資料的 intent 必須帶 base；過期時嘗試 rebase，做不到就拒絕。
+  - id: builtin.prompt-composer
+    kind: middleware
+    source: builtin
+    enabled: true
+    on: ["ai.prompt.compose"]
+    about: 把 quick-actions.yaml 的範本與變數組成實際送出的 prompt。
+
+  # ── reactor（訂閱 fact）──
+  - id: builtin.ai-revision-policy
+    kind: reactor
+    source: builtin
+    enabled: true
+    on: ["rev.proposed"]
+    about: 依 app.yaml 的 ai_revision_policy 決定 AI 的提案是否自動套用。
+  - id: builtin.agent-delivery
+    kind: reactor
+    source: builtin
+    enabled: true
+    on: ["ai.asked", "note.*", "rev.*", "deck.navigated", "deck.reloaded", "meeting.phase.changed"]
+    about: 依角色定義檔的 triggers 把 fact 送給 AI，或觸發一輪回應。
+  - id: builtin.auto-checkpoint
+    kind: reactor
+    source: builtin
+    enabled: true
+    on: ["rev.applied", "rev.undone", "meeting.phase.changed"]
+    about: 依 app.yaml 的 checkpoint 間隔建立 checkpoint。
+
+  # ── projection（讀模型與落地檔）──
+  - id: builtin.work-deck
+    kind: projection
+    source: builtin
+    enabled: true
+    about: 工作副本 work/deck.html。
+  - id: builtin.notes
+    kind: projection
+    source: builtin
+    enabled: true
+    about: 筆記檔 notes/*.md。
+  - id: builtin.minutes
+    kind: projection
+    source: builtin
+    enabled: true
+    about: 會議記錄 minutes.md（kind 為 minutes 的筆記）。
+  - id: builtin.timeline
+    kind: projection
+    source: builtin
+    enabled: true
+    about: 時間軸的泳道資料。
+  - id: builtin.pending-tray
+    kind: projection
+    source: builtin
+    enabled: true
+    about: 待安置匣（ambiguous 與 not_found 的定位點、衝突的修訂）。
+
+  # ── contribution（純資料，不含程式）──
+  - id: builtin.deck-profiles
+    kind: contribution
+    source: builtin
+    enabled: true
+    about: deck-profiles/ 下的投影片辨識規則。
+  - id: builtin.quick-actions
+    kind: contribution
+    source: builtin
+    enabled: true
+    about: quick-actions.yaml 的快捷按鈕。
+  - id: builtin.agents
+    kind: contribution
+    source: builtin
+    enabled: true
+    about: agents/ 下的 AI 接法。
+  - id: builtin.roles
+    kind: contribution
+    source: builtin
+    enabled: true
+    about: roles/ 下的 AI 角色。
+
+  # ── S05 專用：刻意故障的擴充（只在 fixtures/config/with-faulty-extension/）──
+  - id: test.faulty-sleep-throw
+    kind: middleware
+    source: extensions/faulty-sleep-throw.mjs
+    enabled: true
+    on: ["deck.navigate", "rev.undo"]
+    about: 攔截翻頁與還原，睡 5000 毫秒之後丟出例外。用來證明擴充擋不住還原與翻頁（I14）。

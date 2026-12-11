@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "handoff 的 meta.json",
+  "description": "會議目錄 handoff/meta.json 的形狀。欄位名稱沿用既有的 handoff 慣例（meta.json 加 handoff.md），所以這一份用 camelCase。repo、branch、model、effort 沒有對應值時填 null。",
+  "type": "object",
+  "required": ["id", "state", "title", "key", "reason", "next", "repo", "branch", "agentKind", "model", "effort", "source", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "state": { "enum": ["queued", "resumed", "dropped", "done"] },
+    "title": { "type": "string", "minLength": 1 },
+    "key": { "description": "同一件工作的穩定鍵，用來去除重複。", "type": "string", "minLength": 1 },
+    "reason": { "description": "為什麼需要交接。", "type": "string", "minLength": 1 },
+    "next": { "description": "接手的人或 AI 下一步要做什麼。", "type": "string", "minLength": 1 },
+    "repo": { "oneOf": [{ "$ref": "common.schema.json#/$defs/portable_path" }, { "type": "null" }] },
+    "branch": { "type": ["string", "null"] },
+    "agentKind": { "description": "產生這份 handoff 的 AI 種類，例如 claude、codex、gemini。", "type": "string", "minLength": 1 },
+    "model": { "type": ["string", "null"] },
+    "effort": { "type": ["string", "null"] },
+    "source": { "description": "這份 handoff 的來源，例如 paste（在介面貼上）、file（放入檔案）。", "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

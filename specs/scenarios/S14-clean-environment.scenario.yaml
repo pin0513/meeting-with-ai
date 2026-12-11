@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s14-clean-environment
+title: 乾淨環境：沒有任何 AI CLI 時正常啟動，環境檢查、自動安裝、降級
+summary: 在一台什麼都沒裝的電腦上第一次開 app：設定目錄是空的，PATH 只有作業系統目錄，找不到任何 AI CLI。app 照樣啟動；環境檢查說明缺了什麼、會停用哪些功能、下一步怎麼做。安裝要先取得同意；安裝失敗也不影響播放、標記與筆記。
+covers:
+  invariants: [I12]
+  requirements: [R21, R23]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  # 空的設定目錄：所有值都來自隨 app 發佈的內建預設。
+  config: fixtures/config/empty
+  clock: { mode: virtual, start: "2026-01-05T09:30:00+08:00" }
+  ids: { seed: 14 }
+  env:
+    path: system-only
+    executables: []
+    # 安裝由假安裝程式回報結果；定義檔裡標示待查證的步驟不會被執行。
+    install_outcomes: { claude-managed: fail, codex-external: ok }
+steps:
+  - id: create
+    say: 第一次開 app，設定目錄是空的。Paul 照樣可以建立會議。
+    do: { intent: meeting.create, data: { title: 專案週會, deck: { source: { kind: file, path: "{source}" } } } }
+    expect:
+      - fact: { type: meeting.created }
+      - fact: { type: intent.rejected, absent: true }
+
+  - id: check
+    say: app 檢查環境。五種 AI 接法裡只有內建的 mock 可用，其餘四種都找不到。
+    do: { intent: env.check, data: {} }
+    expect:
+      - fact: { type: env.checked, where: { "data.results": { length: 5 } } }
+      - state: { path: features.disabled, contains: ask }
+      - state: { path: features.disabled, contains: external_session }
+
+  - id: env_screen
+    say: 環境檢查畫面逐項說明：缺了什麼、會停用哪些功能、下一步怎麼做。
+    via: ui
+    do: { ui: click, target: { widget: setup, part: env_check } }
+    expect:
+      - ui: { widget: env_check, visible: true, count: 5 }
+      - ui: { widget: env_check, part: message, item: claude-managed, text: { contains: 播放、標記、筆記與手動修改都不受影響 } }
+      - ui: { widget: env_check, part: install, item: claude-managed, enabled: true }
+
+  - id: install_without_consent
+    say: 沒有取得同意的安裝要求會被拒絕，什麼都不執行。
+    do: { intent: env.install, data: { id: codex-external, consent: false } }
+    expect:
+      - fact: { type: intent.rejected, where: { "data.intent": env.install, "data.reason": permission_denied } }
+      - fact: { type: env.installed, absent: true }
+
+  - id: install_fails
+    say: Paul 同意安裝 Claude，但安裝失敗了。app 記下結果，說明哪些功能仍然停用，沒有卡住。
+    do: { intent: env.install, data: { id: claude-managed, consent: true } }
+    expect:
+      - fact: { type: env.installed, where: { "data.id": claude-managed, "data.ok": false, "data.disables": { contains: ask } } }
+      - state: { path: meeting.phase, equals: setup }
+      - invariant: { id: I12 }
+
+  - id: install_succeeds
+    say: 另一個接法安裝成功，對應的功能恢復可用。
+    do: { intent: env.install, data: { id: codex-external, consent: true } }
+    expect:
+      - fact: { type: env.installed, where: { "data.id": codex-external, "data.ok": true, "data.disables": { length: 0 } } }
+
+  - id: load
+    say: 沒有 AI 也可以載入投影片。
+    do: { intent: deck.load, data: { source: { kind: file, path: "{source}" } } }
+    expect:
+      - fact: { type: deck.loaded, where: { "data.profile": stage-hash } }
+
+  - id: prepare
+    say: 進入準備階段。大綱照常建立，只是沒有 AI 可以啟動。
+    do: { intent: meeting.phase.advance, data: { to: prepare } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": prepare } }
+      - fact: { type: deck.outline.built }
+      - fact: { type: agent.attached, absent: true }
+
+  - id: ready
+    say: 準備完成。
+    do: { intent: meeting.phase.advance, data: { to: ready } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": ready } }
+
+  - id: live
+    say: 會議照常開始。
+    do: { intent: meeting.phase.advance, data: { to: live } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": live } }
+
+  - id: ask_disabled
+    say: 這時對 AI 提問會被拒絕，訊息說明原因與下一步，而不是沒有反應。
+    do: { intent: ai.ask, data: { target_role: responder, text: 這一頁的重點是什麼？ } }
+    expect:
+      - fact: { type: intent.rejected, where: { "data.intent": ai.ask, "data.reason": feature_disabled, "data.message": { matches: 環境檢查 } } }
+      - fact: { type: ai.asked, absent: true }
+
+  - id: note_still_works
+    say: 標記、筆記、翻頁都不受影響。
+    do: { intent: note.create, data: { slide: 1, body: 沒有 AI 也能記筆記。 } }
+    expect:
+      - fact: { type: note.created }
+      - file: { path: "{meetingDir}/notes/n_0001.md", exists: true }
+      - invariant: { id: I12 }

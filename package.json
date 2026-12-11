@@ -1,0 +1,46 @@
+{
+  "name": "meeting-with-ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "會議中播放 HTML 與 PDF 投影片，人與 AI 一起標記、提問、筆記、即時修改；所有更動可追蹤、可還原",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pin0513/meeting-with-ai.git"
+  },
+  "scripts": {
+    "verify": "node tools/verify.mjs",
+    "verify:fast": "node tools/verify.mjs --fast",
+    "test": "node --test 'packages/**/*.test.mjs'",
+    "check:boundaries": "node tools/check-boundaries.mjs",
+    "scenario": "node packages/scenario-runner/bin/mwai-scenario.mjs",
+    "scenario:m1": "node packages/scenario-runner/bin/mwai-scenario.mjs specs/scenarios/S12-crash-recovery.scenario.yaml specs/scenarios/S15-portable-meeting-dir.scenario.yaml specs/scenarios/S16-configurable-by-files.scenario.yaml",
+    "validate:specs": "node specs/tools/validate.mjs",
+    "canvas:build": "node design/ui-canvas/build.mjs",
+    "canvas:check": "node design/ui-canvas/check.mjs",
+    "hooks:install": "node tools/install-hooks.mjs",
+    "prepare": "node tools/install-hooks.mjs",
+    "scenario:m2": "node packages/scenario-runner/bin/mwai-scenario.mjs specs/scenarios/S01-open-and-present.scenario.yaml specs/scenarios/S02-mark-and-note.scenario.yaml specs/scenarios/S06-note-edit-revert-versions.scenario.yaml specs/scenarios/S13-long-doc-and-shadow-dom.scenario.yaml",
+    "scenario:m3": "node packages/scenario-runner/bin/mwai-scenario.mjs specs/scenarios/S05-live-style-edit-undo.scenario.yaml specs/scenarios/S07-ai-propose-accept-restore.scenario.yaml specs/scenarios/S09-hot-reload.scenario.yaml packages/scenario-runner/test/m3/wrong-cell.scenario.yaml",
+    "scenario:m4": "node packages/scenario-runner/bin/mwai-scenario.mjs specs/scenarios/S03-setup-roles-kickoff.scenario.yaml specs/scenarios/S04-ask-on-mark.scenario.yaml specs/scenarios/S08-minutes-and-quick-actions.scenario.yaml specs/scenarios/S10-mcp-external-session.scenario.yaml",
+    "app": "electron packages/shell-electron/main.mjs",
+    "app:debug": "electron packages/shell-electron/main.mjs --debug-console",
+    "app:smoke": "node --test packages/shell-electron/test/smoke.test.mjs packages/shell-electron/test/smoke-m3.test.mjs packages/shell-electron/test/smoke-m3b.test.mjs packages/shell-electron/test/smoke-m4.test.mjs packages/shell-electron/test/smoke-m5.test.mjs packages/shell-electron/test/smoke-m6.test.mjs packages/shell-electron/test/smoke-start.test.mjs packages/shell-electron/test/smoke-dictate.test.mjs",
+    "dist:win": "node tools/build-win.mjs"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^11.17.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.116.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "pdfjs-dist": "^6.5.438",
+    "yaml": "^2.9.1",
+    "zod": "4.6.7"
+  },
+  "main": "packages/shell-electron/main.mjs"
+}

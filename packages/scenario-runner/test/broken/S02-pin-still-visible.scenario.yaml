@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../../../../specs/schemas/scenario.schema.json
+# 刻意做壞：隱藏全部圖釘之後仍期望圖釘看得到。執行器必須在 hide_pins 失敗。
+schema: mwai.scenario/1
+id: s02-mark-and-note
+title: 叫出小助手、標記元素、筆記落地，小助手不遮蔽被標記的元素
+summary: 小芳對第 3 頁的一個數字有疑問。Paul 叫出小助手、點選那個數字、替小芳記下筆記。筆記寫成 notes/ 下的檔案，小助手與筆記抽屜都不蓋住被標記的元素。
+covers:
+  invariants: [I4, I5]
+  requirements: [R03, R06, R07]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  xiaofang: { display: 小芳, role: PM }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 2 }
+  meeting: { phase: live, slide: 3 }
+steps:
+  - id: summon
+    say: 小芳想問第 3 頁的一個數字。Paul 按全域 hotkey 叫出小助手。
+    via: ui
+    do: { ui: invoke, target: { action: assistant.toggle } }
+    expect:
+      - ui: { widget: assistant, visible: true, collapsed: false }
+
+  - id: who
+    say: Paul 把「現在是誰在說」切到小芳，接下來記下的內容都算在小芳名下。
+    via: ui
+    do: { ui: select, target: { widget: speaker_switch }, value: xiaofang }
+    expect:
+      - ui: { widget: speaker_switch, text: 小芳 }
+
+  - id: mark
+    say: Paul 點選小芳指的那個數字。
+    as: xiaofang
+    via: ui
+    do: { ui: click, target: { anchor: { slide: 3, text: "逾期 12 件" } } }
+    expect:
+      - fact:
+          type: mark.created
+          where:
+            "subject.slide.index": 3
+            "actor.id": paul
+            "actor.on_behalf_of": xiaofang
+            "data.anchor.target.text.exact": "逾期 12 件"
+      - ui: { widget: pin, item: "$last.anchor", visible: true }
+      - ui: { widget: assistant, not_intersecting: "$last.anchor" }
+      - invariant: { id: I4 }
+
+  - id: note
+    say: Paul 在小助手的輸入框替小芳寫下問題。
+    as: xiaofang
+    via: ui
+    do:
+      ui: type
+      target: { widget: assistant, part: note_input }
+      text: 這個 12 件有包含上週延到這週的嗎？
+      submit: true
+    expect:
+      - fact:
+          type: note.created
+          where:
+            "subject.anchor": "$steps.mark.anchor"
+            "data.kind": note
+            "data.status": open
+            "actor.on_behalf_of": xiaofang
+      - file:
+          path: "{meetingDir}/notes/n_0001.md"
+          exists: true
+          contains: 上週延到這週
+          frontmatter: { anchor: "$steps.mark.anchor", status: open, version: 1 }
+      - ui: { widget: assistant, not_intersecting: "$steps.mark.anchor" }
+      - invariant: { id: I5 }
+
+  - id: open_drawer
+    say: 打開筆記抽屜。抽屜把投影片推開，而不是蓋在上面。
+    via: ui
+    do: { ui: invoke, target: { action: notes.drawer_toggle } }
+    expect:
+      - ui: { widget: notes_drawer, visible: true, count: 1 }
+      - ui: { widget: notes_drawer, not_intersecting: "$steps.mark.anchor" }
+
+  - id: hide_pins
+    say: 講者要繼續講，Paul 一鍵隱藏全部圖釘。
+    via: ui
+    do: { ui: invoke, target: { action: pins.toggle } }
+    expect:
+      - ui: { widget: pin, item: "$steps.mark.anchor", visible: true }
+      - state: { path: notes.count, equals: 1 }

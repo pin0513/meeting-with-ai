@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent.ready 的 data",
+  "description": "AI 回報 kickoff 六項，表示已就緒。",
+  "type": "object",
+  "required": [
+    "role",
+    "context",
+    "capability",
+    "assumptions",
+    "blockers",
+    "next"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "role": {
+      "description": "它理解的自身角色。",
+      "type": "string",
+      "minLength": 1
+    },
+    "context": {
+      "description": "它已讀取的 context。",
+      "type": "string",
+      "minLength": 1
+    },
+    "capability": {
+      "description": "它能做與不能做的事。",
+      "type": "string",
+      "minLength": 1
+    },
+    "assumptions": {
+      "description": "它採用的假設。",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "blockers": {
+      "description": "阻礙它的事；沒有時為空陣列。",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "next": {
+      "description": "它接下來要做的事。",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# mock：重播卡帶（cassette）裡錄好的回應，給劇情腳本用。隨 app 發佈，沒有任何外部依賴。
+schema: mwai.config.agent/1
+id: mock
+adapter: mock
+display: Mock（重播卡帶）
+
+permissions:
+  fs_read: ["."]
+  fs_write: []
+  tools: by_role
+
+requires: []
+
+provides:
+  delivery: push
+  streaming: true
+  cancel: true
+  resume: true
+  draft_copy: false
+
+detect:
+  builtin: true
+
+install:
+  needs_consent: true
+  steps: []
+
+verify:
+  builtin: true
+
+fallback:
+  disables: []
+  message: mock 隨 app 發佈，不需要安裝。卡帶與目前的工具定義不符時，劇情腳本會以「需要重錄」失敗。

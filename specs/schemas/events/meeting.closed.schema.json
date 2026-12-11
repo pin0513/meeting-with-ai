@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meeting.closed 的 data",
+  "description": "會議結束，進入 archived 之前的最後一筆。",
+  "type": "object",
+  "required": [
+    "reason",
+    "counts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "enum": [
+        "completed",
+        "abandoned"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "notes",
+        "revisions",
+        "pending"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "notes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revisions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pending": {
+          "description": "仍在待安置匣的項目數。",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

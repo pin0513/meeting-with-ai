@@ -1,0 +1,21 @@
+# 刻意做壞：baseline 期望一個 note.create 不會產生的事實（note.reverted）。執行器必須在 baseline 失敗。
+schema: mwai.scenario/1
+id: s12-broken-missing-fact
+title: 做壞的劇情腳本（期望不存在的事實）
+covers:
+  invariants: [I3]
+  requirements: [R01]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 12 }
+  meeting: { phase: live, slide: 2 }
+steps:
+  - id: baseline
+    say: 建立筆記，但期望一個不會出現的事實。
+    do: { intent: note.create, data: { slide: 2, body: 第 0 次。 } }
+    expect:
+      - fact: { type: note.reverted }

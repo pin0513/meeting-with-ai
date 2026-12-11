@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck.source.relocated 的 data",
+  "description": "來源檔（SOT）改到新的位置（docs/18 R2）。只改位置，不重新載入；新位置的內容與上次看到的不同時，之後照常記 deck.source.changed。",
+  "type": "object",
+  "required": [
+    "location",
+    "previous_location",
+    "sha256",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "location": {
+      "description": "新位置，相對於會議目錄（與 deck.loaded 的 source.location 同一種寫法）。",
+      "type": "string",
+      "minLength": 1
+    },
+    "previous_location": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "description": "新位置那個檔的內容雜湊。",
+      "$ref": "../common.schema.json#/$defs/sha256"
+    },
+    "reason": {
+      "description": "moved：原檔搬家後自動找回；backup：原檔不見，改綁工作目錄的備份；repointed：使用者重新指定；migrated：會議目錄搬進工作目錄。",
+      "enum": ["moved", "backup", "repointed", "migrated"]
+    }
+  }
+}

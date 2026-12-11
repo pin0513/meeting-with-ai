@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A5 筆記抽屜</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+button,input,select,textarea{font:inherit}
+a{color:#8CC4FF}a:hover{color:#B9DBFF}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #000000; color: #ECEEF0; font-family: Inter, 'Noto Sans TC', sans-serif; font-size: 14px; line-height: 1.5; display: flex; flex-wrap: wrap">
+
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; justify-content: center">
+    <div style="padding: 10px 20px; font-size: 13px; color: #A7AEB8">抽屜把投影片往左推，不蓋在內容上</div>
+    <dc-import name="Slide" selected="cell" pins="{{ true }}" hint-size="100%,580px"></dc-import>
+    <div style="padding: 10px 20px; font-size: 13px; color: #A7AEB8">圓形圖釘是人的筆記，方形圖釘是 AI 的回覆或提案</div>
+  </div>
+
+  <aside aria-label="筆記" style="flex: 1 1 400px; min-width: 0; box-sizing: border-box; background: #16191D; border-left: 1px solid #2A2F36; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+      <h2 style="margin: 0; font-size: 18px; font-weight: 700; flex: 1">筆記 3</h2>
+      <button type="button" style="height: 44px; padding: 0 12px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">隱藏全部圖釘</button>
+    </div>
+
+    <div role="tablist" style="display: flex; flex-wrap: wrap; gap: 6px">
+      <button type="button" role="tab" aria-selected="true" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #4A515B; border-radius: 22px; color: #ECEEF0; font-weight: 600; cursor: pointer">全部 3</button>
+      <button type="button" role="tab" aria-selected="false" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #2E333A; border-radius: 22px; color: #C9CED6; cursor: pointer">提問 2</button>
+      <button type="button" role="tab" aria-selected="false" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #2E333A; border-radius: 22px; color: #C9CED6; cursor: pointer">待處理 1</button>
+    </div>
+
+    <article style="background: #1A1D21; border: 1px solid #2A2F36; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #F5A524; color: #1A1206; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">1</span>
+        <span style="font-size: 12px; color: #A7AEB8; flex: 1">第 3 頁 · 標題 · Paul</span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #3A2A0A; color: #FFC966; font-size: 12px">待處理</span>
+      </div>
+      <div>標題要直接寫出這頁要大家決定什麼。</div>
+    </article>
+
+    <article style="background: #1A1D21; border: 2px solid #F5A524; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #F5A524; color: #1A1206; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">2</span>
+        <span style="font-size: 12px; color: #A7AEB8; flex: 1">第 3 頁 · 權限審查 × 逾期 · 小芳</span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #12301F; color: #7BE3A6; font-size: 12px">已回答</span>
+      </div>
+      <div style="padding: 6px 10px; border-left: 3px solid #F5A524; background: #23272D; border-radius: 0 6px 6px 0; font-size: 13px">逾期 12 件</div>
+      <div>這 12 件是同一個原因，還是各自卡住？</div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid #2A2F36">
+        <button type="button" aria-label="上一個版本" style="width: 44px; height: 44px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+        </button>
+        <span style="font-weight: 600">第 3 版，共 3 版</span>
+        <button type="button" aria-label="下一個版本" disabled style="width: 44px; height: 44px; background: transparent; border: 1px solid #2E333A; border-radius: 8px; color: #8B939E">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+      </div>
+
+      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+        <li style="display: flex; gap: 10px; align-items: baseline"><span style="font-family: 'JetBrains Mono', monospace; color: #A7AEB8; flex: none">10:02</span><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #F5A524; flex: none"></span><span>小芳 建立</span></li>
+        <li style="display: flex; gap: 10px; align-items: baseline"><span style="font-family: 'JetBrains Mono', monospace; color: #A7AEB8; flex: none">10:05</span><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #F5A524; flex: none"></span><span>Paul 編修：補上要問的對象</span></li>
+        <li style="display: flex; gap: 10px; align-items: baseline"><span style="font-family: 'JetBrains Mono', monospace; color: #A7AEB8; flex: none">10:09</span><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #6CB4FF; flex: none"></span><span>AI（即時問答）回覆</span></li>
+      </ol>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" style="height: 44px; padding: 0 14px; background: #23272D; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">編修</button>
+        <button type="button" style="height: 44px; padding: 0 14px; background: transparent; border: 1px solid #3A4049; border-radius: 8px; color: #ECEEF0; cursor: pointer">還原到第 2 版</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: #A7AEB8">
+        <span style="font-family: 'JetBrains Mono', monospace">notes/n_0002.md</span>
+        <a href="#" style="display: inline-flex; align-items: center; min-height: 44px">在 Finder 顯示</a>
+      </div>
+    </article>
+
+    <article style="background: #1A1D21; border: 1px solid #2A2F36; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 6px; background: #6CB4FF; color: #0B1B2E; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">3</span>
+        <span style="font-size: 12px; color: #A7AEB8; flex: 1">第 3 頁 · 表單流程 × 逾期 · AI（修改）</span>
+        <span style="padding: 2px 8px; border-radius: 999px; background: #10263F; color: #9CCBFF; font-size: 12px">等你同意</span>
+      </div>
+      <div>建議把「無」改成「已結案」，和狀態欄的寫法一致。</div>
+    </article>
+
+    <p style="margin: 0; font-size: 12px; color: #A7AEB8">每則筆記是這場會議 notes 資料夾裡的一個檔案。在 app 外面改檔，app 會把改動記成一個新版本。</p>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

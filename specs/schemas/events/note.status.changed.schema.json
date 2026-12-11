@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "note.status.changed 的 data",
+  "description": "筆記狀態變更。",
+  "type": "object",
+  "required": [
+    "from",
+    "to"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "from": {
+      "$ref": "../common.schema.json#/$defs/note_status"
+    },
+    "to": {
+      "$ref": "../common.schema.json#/$defs/note_status"
+    }
+  }
+}

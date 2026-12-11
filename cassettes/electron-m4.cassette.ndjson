@@ -1,0 +1,13 @@
+{"kind":"header","schema":"mwai.cassette/1","adapter":"mock","cli":{"name":"handwritten","version":null},"tool_surface_sha256":"3c72665952d1b82f31f52501c7e0bedb3defd59bafa02329ae7b307299b3a733","recorded_at":"2026-12-07T20:00:00+08:00","scenario":"electron-smoke-m4"}
+{"kind":"input","turn":1,"match":{"trigger":"ai.asked","role":"responder","text_contains":"怎麼算出來"}}
+{"kind":"output","turn":1,"at_ms":200,"event":{"type":"tool_call","tool":"deck_slide","args":{"index":3}}}
+{"kind":"output","turn":1,"at_ms":800,"event":{"type":"tool_call","tool":"answer_submit","args":{"base_seq":"$head","answer":"「逾期 12 件」是本週狀態為待處理的逾期工單數，以週五 18:00 為準（第 3 頁註腳）。","status":"found","refs":[{"kind":"slide","slide":3,"quote":"逾期 12 件"},{"kind":"slide","slide":3,"quote":"逾期件數以週五18:00為準"}]}}}
+{"kind":"output","turn":1,"at_ms":850,"event":{"type":"delta","text":"「逾期 12 件」是本週待處理的逾期工單數，"}}
+{"kind":"output","turn":1,"at_ms":900,"event":{"type":"delta","text":"以週五 18:00 為準。"}}
+{"kind":"output","turn":1,"at_ms":950,"event":{"type":"completed","stop":"end"}}
+{"kind":"input","turn":2,"match":{"trigger":"ai.asked","role":"editor","quick_action":"how-to-better"}}
+{"kind":"output","turn":2,"at_ms":600,"event":{"type":"tool_call","tool":"rev_propose","args":{"base_seq":"$head","summary":"標題加上週次","ops":[{"op":"set_text","target":{"anchor":{"slide":1,"text":"本週摘要"}},"before":"本週摘要","after":"本週摘要（第 1 週）"}]}}}
+{"kind":"output","turn":2,"at_ms":700,"event":{"type":"delta","text":"已提出修改提案：只改標題，等主持人看過預覽後決定。"}}
+{"kind":"output","turn":2,"at_ms":750,"event":{"type":"completed","stop":"end"}}
+{"kind":"input","turn":3,"match":{"trigger":"ai.asked","role":"responder","text_contains":"逐頁"}}
+{"kind":"output","turn":3,"at_ms":300,"event":{"type":"delta","text":"第 1 頁：本週摘要……"}}

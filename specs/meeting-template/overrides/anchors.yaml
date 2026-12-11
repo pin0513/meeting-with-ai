@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schemas/config/anchors.schema.json
+# 示範覆寫：這場會議的投影片以表格為主，把表格座標的權重調高。
+# 覆寫檔與全域定義檔同名、放在會議目錄的 overrides/ 下，只需要寫要改的鍵。
+# 合併方式：物件逐鍵合併，純量與陣列整個取代；合併後的結果必須通過同一份 schema。
+weights:
+  text: 0.40
+  css_path: 0.15
+  table_coords: 0.30
+  struct: 0.15

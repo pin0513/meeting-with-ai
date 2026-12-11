@@ -1,0 +1,59 @@
+:root { --bg: #fbfaf7; --fg: #1d1f23; --muted: #6b6f76; --line: #e0ddd5; --card: #fff; --primary: #1f5fbf; --ai: #0b6e69; --warn: #b26a00; --scale: 1; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1e1f22; --fg: #ececec; --muted: #a3a6ad; --line: #3a3b3f; --card: #2a2b2f; --primary: #5b9bff; --ai: #4fc3b8; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; color: var(--fg); font: calc(16px * var(--scale))/1.6 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; overflow: hidden; }
+button { font: inherit; font-size: 0.9em; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+button:disabled { opacity: .45; cursor: default; }
+.muted { color: var(--muted); }
+.grow { flex: 1; }
+/* 頭像：兩隻眼睛，思考時眨眼、回答時跳動 */
+.face { position: relative; display: inline-flex; gap: 12px; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #5fd0c5, var(--ai)); box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+.face i { width: 9px; height: 14px; border-radius: 5px; background: #fff; display: block; }
+.face.small { width: 34px; height: 34px; gap: 7px; box-shadow: none; }
+.face.small i { width: 5px; height: 8px; }
+body.thinking .face i { animation: blink 1.1s infinite; }
+body.answering .face { animation: bob .6s infinite alternate; }
+@keyframes blink { 0%, 80%, 100% { transform: scaleY(1); } 90% { transform: scaleY(.15); } }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+#bubble { position: fixed; inset: 0; border: 0; background: transparent; padding: 8px; -webkit-app-region: drag; }
+#bubble .face { -webkit-app-region: no-drag; cursor: pointer; }
+#bubble-badge { position: absolute; top: 4px; right: 4px; min-width: 22px; height: 22px; border-radius: 11px; background: #d9480f; color: #fff; font-size: 13px; line-height: 22px; -webkit-app-region: no-drag; }
+#card { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+#card[hidden], #bubble[hidden] { display: none; }
+header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
+header button { -webkit-app-region: no-drag; padding: 2px 8px; }
+.who { display: grid; line-height: 1.25; }
+.who span { font-size: 0.8em; }
+#context { padding: 6px 12px; font-size: 0.85em; border-bottom: 1px dashed var(--line); }
+ol { list-style: none; margin: 0; padding: 0; }
+#consents li, #proposals li { margin: 8px 10px 0; padding: 10px; border-radius: 10px; border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--card)); }
+#proposals li { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+#consents .q, #proposals .q { font-weight: 700; margin-bottom: 4px; }
+#proposals .ops { font-size: 0.85em; color: var(--muted); margin: 4px 0; white-space: pre-wrap; word-break: break-all; }
+.acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+#thread { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+#thread li { max-width: 92%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; }
+#thread li.me { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+#thread li.ai { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+#thread li.ai .refs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+#thread li.ai .refs button { font-size: 0.78em; padding: 1px 8px; border-radius: 999px; }
+#thread li.ai .tag { font-size: 0.75em; color: var(--muted); display: block; margin-bottom: 2px; }
+#message { padding: 0 12px; font-size: 0.85em; }
+footer { border-top: 1px solid var(--line); padding: 8px 10px; display: grid; gap: 6px; }
+footer .target { display: flex; gap: 14px; font-size: 0.85em; }
+footer textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--fg); resize: none; }
+footer .row { display: flex; gap: 6px; }
+
+/* M6：助手的主要動作與技能 */
+#actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px 0; }
+#actions label { font-size: calc(12px * var(--scale, 1)); color: var(--muted, #888); display: flex; align-items: center; gap: 4px; }
+#skills { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 0; }
+#skills button { font-size: calc(12px * var(--scale, 1)); }
+#thread li.past { opacity: .6; }
+
+button.stop { background: #c0392b !important; color: #fff !important; }
+
+/* 來源檔偏離的常駐提醒（E17） */
+#drift-banner { background: #fff4e5; border: 1px solid #e8742a; border-radius: 6px; padding: 6px 8px; margin: 6px 10px; font-size: 13px; }
+#drift-banner[hidden] { display: none; }

@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s08-minutes-and-quick-actions
+title: 常駐 AI 視窗做會議記錄，四個快捷按鈕帶入自訂訊息
+summary: AI 視窗上的四個快捷按鈕全部來自定義檔。第一個按鈕經由畫面操作並帶入自訂訊息，其餘三個直接發 intent。翻頁後擔任會議記錄的角色自動寫下這一頁的記錄。最後驗證人可以隨時停止 AI。
+covers:
+  invariants: [I13]
+  requirements: [R04, R16, R17, R22]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  xiaofang: { display: 小芳, role: PM }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  # 這份樣本設定的四個 prompt 範本是測試用字串，不取自 config-defaults（那裡的範本留給 Paul 寫）。
+  config: fixtures/config/default
+  agent: { adapter: mock, cassette: cassettes/s08.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 8 }
+  meeting: { phase: live, slide: 1 }
+steps:
+  - id: open_ai_window
+    say: Paul 打開常駐 AI 視窗。上面的四個按鈕是從 quick-actions.yaml 讀出來的。
+    via: ui
+    do: { ui: invoke, target: { action: ai_window.toggle } }
+    expect:
+      - ui: { widget: ai_window, visible: true }
+      - ui: { widget: ai_window, part: quick_actions, labels: ["?", "!", why, how to better] }
+      - state: { path: config.quick_actions, length: 4 }
+      - invariant: { id: I13 }
+
+  - id: type_custom
+    say: 小芳有個問題，Paul 先在輸入框打一句自訂訊息，還沒送出。
+    as: xiaofang
+    via: ui
+    do: { ui: type, target: { widget: ai_window, part: custom_input }, text: 先講結論 }
+    expect:
+      - ui: { widget: ai_window, part: custom_input, text: 先講結論 }
+      - fact: { type: ai.asked, absent: true }
+
+  - id: press_question
+    say: 按下「?」。自訂訊息被帶進這個按鈕的 prompt 範本；因為這個按鈕設定了自動留痕，同時建立一則筆記。
+    as: xiaofang
+    via: ui
+    do: { ui: click, target: { action: "quick-action:question" } }
+    expect:
+      - fact:
+          type: ai.asked
+          where:
+            "data.quick_action": question
+            "data.custom": 先講結論
+            "data.target_role": responder
+            "actor.on_behalf_of": xiaofang
+      - fact: { type: note.created, where: { "data.kind": question } }
+      - fact: { type: ai.turn.completed, where: { "data.stop": end } }
+
+  - id: press_exclaim
+    say: 「!」把這一點交給會議記錄的角色。
+    do: { intent: ai.ask, data: { quick_action: exclaim, custom: 這一點要記進會議記錄 } }
+    expect:
+      - fact: { type: ai.asked, where: { "data.quick_action": exclaim, "data.target_role": scribe } }
+      - fact: { type: ai.tool.called, where: { "data.tool": minutes_append, "data.ok": true } }
+      - fact: { type: note.created, where: { "data.kind": minutes, "actor.kind": agent } }
+      - file: { path: "{meetingDir}/minutes.md", exists: true }
+
+  - id: press_why
+    say: 「why」追問原因。
+    do: { intent: ai.ask, data: { quick_action: why, custom: 分母是什麼 } }
+    expect:
+      - fact: { type: ai.asked, where: { "data.quick_action": why, "data.custom": 分母是什麼, "data.target_role": responder } }
+      - fact: { type: ai.turn.completed, where: { "data.stop": end } }
+
+  - id: press_better
+    say: 「how to better」交給修改角色，它提出一筆修改提案。
+    do: { intent: ai.ask, data: { quick_action: how-to-better, custom: 只改標題 } }
+    expect:
+      - fact: { type: ai.asked, where: { "data.quick_action": how-to-better, "data.target_role": editor } }
+      - fact: { type: rev.proposed, where: { "actor.kind": agent, "data.origin": tool } }
+
+  - id: next_page
+    say: 翻到下一頁。
+    do: { intent: deck.navigate, data: { by: 1 } }
+    expect:
+      - fact: { type: deck.navigated, where: { "data.from": 1, "data.to": 2 } }
+
+  - id: scribe_writes
+    say: 過了 5 秒沒有再翻頁，會議記錄的角色自動寫下上一頁的討論重點。
+    do: { clock: advance, ms: 5000 }
+    expect:
+      - fact: { type: ai.turn.started, where: { "data.role": scribe, "data.trigger.type": deck.navigated } }
+      - fact: { type: ai.tool.called, where: { "data.tool": minutes_append, "data.ok": true } }
+      - fact: { type: note.created, where: { "data.kind": minutes } }
+
+  - id: minutes_tab
+    say: 切到會議記錄分頁，兩個條目都在。
+    via: ui
+    do: { ui: click, target: { widget: ai_window, part: minutes_tab } }
+    expect:
+      - ui: { widget: ai_window, part: minutes_list, count: { gte: 2 } }
+
+  - id: long_ask
+    say: Paul 問了一個會讓 AI 講很久的問題。
+    do: { intent: ai.ask, data: { target_role: responder, text: 把 12 頁逐頁摘要 } }
+    expect:
+      - fact: { type: ai.asked, where: { "data.quick_action": null } }
+      - fact: { type: ai.turn.started, where: { "data.role": responder } }
+
+  - id: stop
+    say: 講者要繼續，Paul 按下停止。停止屬於安全類操作，任何擴充都不能攔下它。
+    do: { intent: ai.cancel, data: { turn: "$steps.long_ask.data.turn" } }
+    expect:
+      - fact: { type: ai.cancelled, where: { "data.turn": "$steps.long_ask.data.turn", "data.reason": user }, within_ms: 200 }
+      - fact: { type: ai.turn.completed, where: { "data.stop": cancelled } }
+      - fact: { type: intent.rejected, absent: true }

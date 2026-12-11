@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agents/<id>.yaml",
+  "description": "一個 AI 接法一份。除了 adapter、模型、權限之外，每份都宣告 detect（怎麼檢查有沒有）、install（缺了怎麼裝）、verify（裝完怎麼確認）、fallback（裝不起來時停用什麼、告訴使用者下一步）四段。任何外部依賴缺少或安裝失敗，只會停用 fallback.disables 列出的功能，不會讓 app 無法啟動。",
+  "type": "object",
+  "required": ["schema", "id", "adapter", "display", "permissions", "requires", "provides", "detect", "install", "verify", "fallback"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "mwai.config.agent/1" },
+    "simulated": { "description": "adapter 是 acp 時（選填）：這是 app 內建的模擬 AI（示範模式，docs/14 E7），不連網、不呼叫模型、不需要登入；開始畫面標成「模擬」。", "type": "boolean" },
+    "id": { "description": "必須與檔名（不含副檔名）相同。", "$ref": "../common.schema.json#/$defs/slug" },
+    "adapter": { "enum": ["claude-managed", "mcp-bridge", "mock", "acp"]},
+    "display": { "type": "string", "minLength": 1},
+    "model": { "description": "這個接法預設使用的模型名稱；model_by_role 沒有列到的角色用這個值。省略或 null 表示沿用該 AI 自己的預設。adapter 是 claude-managed 時必須明確指定：實測省略時用的是最貴的模型。", "type": ["string", "null"]},
+    "model_by_role": {
+      "description": "依角色指定模型。鍵是 roles/<id>.md 的 id，值是模型名稱；沒有列到的角色用 model 的值。由 app 啟動的 AI 每個角色一個長駐的 session，所以不同角色可以用不同的模型。經 MCP 接入的 session 由使用者自己啟動，模型不由 app 決定，這一欄對它沒有作用。",
+      "type": "object",
+      "propertyNames": { "$ref": "../common.schema.json#/$defs/slug" },
+      "additionalProperties": { "type": "string", "minLength": 1}
+    },
+    "permissions": {
+      "type": "object",
+      "required": ["fs_read", "fs_write", "tools"],
+      "additionalProperties": false,
+      "properties": {
+        "fs_read": { "description": "app 開放給這個 AI 讀取的路徑，相對於會議目錄。外接 session 的檔案存取不由 app 控制，這裡填空陣列。", "type": "array", "items": { "$ref": "../common.schema.json#/$defs/portable_path" } },
+        "fs_write": {
+          "description": "app 額外開放給這個 AI 寫入的路徑，相對於會議目錄。AI 自己的草稿副本目錄 agents/<會議內的 AI id>/ 由 provides.draft_copy 開放，不需列在這裡。工作副本 work/ 不得列入。",
+          "type": "array",
+          "items": { "allOf": [{ "$ref": "../common.schema.json#/$defs/portable_path" }, { "not": { "pattern": "^(\\./)?work(/|$)" } }]}
+        },
+        "tools": { "description": "by_role：依所擔任角色的 tools 清單開放；none：不開放任何工具。", "enum": ["by_role", "none"]}
+      }
+    },
+    "requires": {
+      "description": "這個接法需要的外部依賴。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "../common.schema.json#/$defs/slug" },
+          "kind": { "description": "cli：命令列程式；account：需要人登入的帳號；bundled：隨 app 發佈，不需另外安裝。", "enum": ["cli", "account", "bundled"]},
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "provides": {
+      "type": "object",
+      "required": ["delivery", "streaming", "cancel", "resume", "draft_copy"],
+      "additionalProperties": false,
+      "properties": {
+        "delivery": { "$ref": "../common.schema.json#/$defs/delivery" },
+        "streaming": { "description": "回應是否逐字顯示。", "type": "boolean" },
+        "cancel": { "description": "app 是否能中止進行中的回應。", "type": "boolean" },
+        "resume": { "description": "app 重啟後是否能接續同一個 session。", "type": "boolean" },
+        "draft_copy": { "description": "是否讓這個 AI 用自己的編輯工具改 agents/<id>/deck.html 草稿副本。", "type": "boolean" }
+      }
+    },
+    "detect": { "$ref": "#/$defs/probe" },
+    "install": {
+      "type": "object",
+      "required": ["needs_consent", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "needs_consent": { "description": "執行前必須顯示指令並取得使用者同意。", "const": true},
+        "steps": { "description": "依序執行的指令，每一步是一個 argv 陣列。空陣列表示沒有可自動執行的安裝步驟。", "type": "array", "items": { "$ref": "#/$defs/argv" } },
+        "manual": {
+          "description": "必須由人操作的步驟（例如登入帳號）。app 只提供按鈕帶到那一步。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "hint"],
+            "additionalProperties": false,
+            "properties": { "label": { "type": "string", "minLength": 1}, "hint": { "type": "string", "minLength": 1} }
+          }
+        }
+      }
+    },
+    "verify": { "$ref": "#/$defs/probe" },
+    "wiring": {
+      "description": "只用於 mcp-bridge：把本場會議的 MCP server 註冊到外部 CLI，會議結束時移除。這會改動使用者的 CLI 設定。",
+      "type": "object",
+      "required": ["needs_consent", "register", "unregister"],
+      "additionalProperties": false,
+      "properties": { "needs_consent": { "const": true}, "register": { "type": "array", "items": { "$ref": "#/$defs/argv" } }, "unregister": { "type": "array", "items": { "$ref": "#/$defs/argv" } }}
+    },
+    "fallback": {
+      "type": "object",
+      "required": ["disables", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "disables": { "description": "這個接法不可用時被停用的功能。", "type": "array", "items": { "$ref": "../common.schema.json#/$defs/feature" }, "uniqueItems": true},
+        "message": { "description": "給使用者的下一步。", "type": "string", "minLength": 1}
+      }
+    },
+    "command": {
+      "description": "adapter 是 acp 時：啟動 agent 行程的指令（argv，第一個元素是執行檔）。app 在畫面上原樣揭露這個指令與起始目錄（docs/13 D8）。",
+      "type": "object",
+      "required": ["argv"],
+      "additionalProperties": false,
+      "properties": {
+        "argv": { "$ref": "#/$defs/argv" },
+        "env": { "description": "額外的環境變數（不要放憑證）。", "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "auth_check": {
+      "description": "adapter 是 acp 時（選填）：怎麼確認這台電腦已經登入這家 AI。app 在開始畫面與產生示範簡報前執行；沒通過就顯示 hint，不啟動 agent。目前只有 acp-claude 有設定（claude auth status）。",
+      "type": "object",
+      "required": ["argv", "timeout_ms", "json_field", "hint"],
+      "additionalProperties": false,
+      "properties": {
+        "argv": { "$ref": "#/$defs/argv" },
+        "timeout_ms": { "type": "integer", "minimum": 100, "maximum": 60000},
+        "json_field": { "description": "指令輸出是 JSON；這個欄位為 true 才算已登入。", "type": "string", "minLength": 1},
+        "hint": { "description": "沒登入時告訴使用者要做什麼（登入一定由人操作）。", "type": "string", "minLength": 1}
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "adapter": { "const": "mcp-bridge" } }}, "then": { "required": ["wiring"]}, "else": { "properties": { "wiring": false} }},
+    { "if": { "properties": { "adapter": { "const": "acp" } }}, "then": { "required": ["command"]}, "else": { "properties": { "command": false, "auth_check": false, "simulated": false} }}
+  ],
+  "$defs": {
+    "argv": { "description": "一個指令的 argv 陣列，第一個元素是執行檔名稱（不含路徑）。尚未查證的指令以 TODO-VERIFY 開頭，第二個元素說明要查證什麼；app 遇到這種步驟一律不執行。", "type": "array", "items": { "type": "string", "minLength": 1}, "minItems": 1},
+    "probe": {
+      "description": "檢查方式。builtin：隨 app 發佈，不需檢查；argv：執行指令，結束碼為 0 視為通過。",
+      "oneOf": [
+        { "type": "object", "required": ["builtin"], "additionalProperties": false, "properties": { "builtin": { "const": true} }},
+        {
+          "type": "object",
+          "required": ["argv", "timeout_ms"],
+          "additionalProperties": false,
+          "properties": { "argv": { "$ref": "#/$defs/argv" }, "timeout_ms": { "type": "integer", "minimum": 100} }
+        }
+      ]
+    }
+  }
+}

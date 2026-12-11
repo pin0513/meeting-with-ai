@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ai.answered 的 data",
+  "description": "AI 用 answer_submit 送出對一則提問的回答。refs 已經過引擎核對；畫面在這筆事實寫入時就顯示回答，不必等這一輪結束。",
+  "type": "object",
+  "required": [
+    "turn",
+    "agent",
+    "role",
+    "status",
+    "answer",
+    "refs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "turn": {
+      "description": "所屬的回應輪；外接 session 沒有輪的概念時為 null。",
+      "oneOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/turn_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "agent": {
+      "description": "meeting.yaml 的 agents[].id。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "role": {
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "status": {
+      "$ref": "../common.schema.json#/$defs/answer_status"
+    },
+    "answer": {
+      "description": "回答的文字。文字本身不會被畫面當成連結。",
+      "$ref": "../common.schema.json#/$defs/content"
+    },
+    "refs": {
+      "description": "出處。status 是 not_found 時必須是空陣列。",
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/answer_ref"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "not_found"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "refs": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}

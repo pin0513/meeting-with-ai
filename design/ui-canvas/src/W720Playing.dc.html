@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>A3 播放中 · 1280 × 720</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; background: #000000; position: relative; overflow: hidden; font-family: Inter, 'Noto Sans TC', sans-serif">
+  <dc-import name="Slide" hint-size="100%,100%"></dc-import>
+  <a href="W720Mark.dc.html" aria-label="叫出小助手" style="position: absolute; right: 20px; bottom: 20px; width: 48px; height: 48px; border-radius: 50%; background: #1A1D21; border: 2px solid #F5A524; box-shadow: 0 8px 24px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; text-decoration: none">
+    <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: #F5A524"></span>
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1280,"min":1280,"max":3840},"h":{"editor":"int","default":720,"min":720,"max":2160},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return { w: Number(this.props.w ?? 1280), h: Number(this.props.h ?? 720) };
+}
+}
+</script>
+</body>
+</html>

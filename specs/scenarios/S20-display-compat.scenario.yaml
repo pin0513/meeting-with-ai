@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s20-display-compat
+title: 各種螢幕尺寸與清晰度下，同一個桌面版面都放得下
+summary: 把螢幕設成 MacBook 各機型、外接螢幕與 720p 投影機的邏輯解析度，在每一種尺寸下打開最擠的畫面，檢查元件都在螢幕內、沒有水平捲軸、可點的目標夠大、投影片的長寬比不變且不小於最小寬度、小助手不遮住被選取的元素。最窄的螢幕上抽屜縮到最小寬度仍然放得下；投影片改成視窗模式並拉窄之後，抽屜才改成蓋在投影片上並標示。不做響應式版面與手機版。
+covers:
+  invariants: [I13]
+  requirements: [R03, R29]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 20 }
+  meeting: { phase: live, slide: 3 }
+steps:
+  - id: d1280x720
+    say: 最小的情況：鏡像輸出到 720p 的投影機。
+    do: { display: set, logical: { w: 1280, h: 720 }, scale: 1 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, aspect_ratio: { gte: 1.77, lte: 1.78 } }
+      - ui: { widget: assistant, within_screen: true, min_target: { gte: 44 } }
+      - state: { path: config.app.display.min_logical.w, equals: 1280 }
+      - invariant: { id: I13 }
+
+  - id: mark_720
+    say: Paul 點選第 3 頁的一個數字。小助手展開，不遮住它。
+    via: ui
+    do: { ui: click, target: { anchor: { slide: 3, text: "逾期 12 件" } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3 } }
+      - ui: { widget: assistant, within_screen: true, not_intersecting: "$last.anchor" }
+
+  - id: drawer_720
+    say: 打開筆記抽屜。抽屜縮到最小寬度 320，投影片等比例縮小到 960 寬，仍然不小於 800，所以是推開，不是蓋上去。
+    via: ui
+    do: { ui: invoke, target: { action: notes.drawer_toggle } }
+    expect:
+      - ui: { widget: notes_drawer, visible: true, within_screen: true, overlay: false, width: { gte: 320, lte: 360 } }
+      - ui: { widget: deck, width: { gte: 800 }, aspect_ratio: { gte: 1.77, lte: 1.78 } }
+
+  - id: window_narrow
+    say: 把投影片改成視窗模式並拉到 1000 寬。推開之後投影片只剩 680，小於 800，抽屜改成蓋在投影片上，並標示這一點。這是「不遮蔽」唯一的例外。
+    do: { display: set, logical: { w: 1280, h: 720 }, scale: 1, window: { w: 1000, h: 563 } }
+    expect:
+      - ui: { widget: notes_drawer, visible: true, overlay: true }
+      - ui: { widget: notes_drawer, part: overlay_notice, visible: true }
+      - ui: { widget: deck, width: { gte: 800 } }
+      - state: { path: config.app.display.drawer_when_narrow, equals: overlay }
+
+  - id: back_fullscreen
+    say: 回到全螢幕。抽屜回到推開的做法。
+    do: { display: set, logical: { w: 1280, h: 720 }, scale: 1 }
+    expect:
+      - ui: { widget: notes_drawer, overlay: false }
+      - ui: { widget: deck, width: { gte: 800 } }
+
+  - id: ai_window_720
+    say: 打開 AI 視窗。它是獨立的視窗，同樣要完整落在螢幕內。
+    via: ui
+    do: { ui: invoke, target: { action: ai_window.toggle } }
+    expect:
+      - ui: { widget: ai_window, visible: true, within_screen: true, h_scroll: false, min_target: { gte: 44 } }
+
+  - id: d1280x800
+    say: 13 吋的舊預設值，也是 14、16 吋調成較大文字時的大小。
+    do: { display: set, logical: { w: 1280, h: 800 }, scale: 2 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, width: { gte: 800 } }
+      - ui: { widget: notes_drawer, within_screen: true }
+      - ui: { widget: ai_window, within_screen: true }
+      - ui: { widget: assistant, within_screen: true, not_intersecting: "$steps.mark_720.anchor" }
+
+  - id: d1440x900
+    say: 繪製擬稿的基準尺寸。這個寬度放得下，抽屜是把投影片推開，不是蓋上去。
+    do: { display: set, logical: { w: 1440, h: 900 }, scale: 2 }
+    expect:
+      - ui: { widget: notes_drawer, within_screen: true, overlay: false }
+      - ui: { widget: deck, within_screen: true, h_scroll: false, width: { gte: 800 }, aspect_ratio: { gte: 1.77, lte: 1.78 } }
+      - ui: { widget: assistant, within_screen: true, not_intersecting: "$steps.mark_720.anchor" }
+
+  - id: d1470x956
+    say: 13.6 吋 MacBook Air 的預設值。
+    do: { display: set, logical: { w: 1470, h: 956 }, scale: 2 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, width: { gte: 800 } }
+      - ui: { widget: ai_window, within_screen: true }
+
+  - id: d1512x982
+    say: 14 吋 MacBook Pro 的預設值。
+    do: { display: set, logical: { w: 1512, h: 982 }, scale: 2 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, width: { gte: 800 } }
+      - ui: { widget: ai_window, within_screen: true }
+
+  - id: d1728x1117
+    say: 16 吋 MacBook Pro 的預設值。
+    do: { display: set, logical: { w: 1728, h: 1117 }, scale: 2 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, width: { gte: 800 } }
+      - ui: { widget: notes_drawer, within_screen: true, overlay: false }
+
+  - id: d1920x1080_1x
+    say: 會議室常見的 Full HD 外接螢幕，不是 Retina。
+    do: { display: set, logical: { w: 1920, h: 1080 }, scale: 1 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, aspect_ratio: { gte: 1.77, lte: 1.78 } }
+      - ui: { widget: assistant, within_screen: true, min_target: { gte: 44 } }
+
+  - id: d1920x1080_2x
+    say: 同樣的邏輯解析度，換成 Retina。版面必須與 1 倍時相同。
+    do: { display: set, logical: { w: 1920, h: 1080 }, scale: 2 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, aspect_ratio: { gte: 1.77, lte: 1.78 } }
+      - ui: { widget: assistant, within_screen: true, min_target: { gte: 44 } }
+
+  - id: d2560x1440
+    say: QHD 外接螢幕。
+    do: { display: set, logical: { w: 2560, h: 1440 }, scale: 1 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false }
+      - ui: { widget: ai_window, within_screen: true }
+
+  - id: d3440x1440
+    say: 超寬螢幕。投影片的長寬比不能被拉寬。
+    do: { display: set, logical: { w: 3440, h: 1440 }, scale: 1 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, aspect_ratio: { gte: 1.77, lte: 1.78 } }
+      - ui: { widget: notes_drawer, within_screen: true, overlay: false }
+
+  - id: d3840x2160
+    say: 不縮放的 4K，上限。
+    do: { display: set, logical: { w: 3840, h: 2160 }, scale: 1 }
+    expect:
+      - ui: { widget: deck, within_screen: true, h_scroll: false, aspect_ratio: { gte: 1.77, lte: 1.78 } }
+      - ui: { widget: assistant, within_screen: true, not_intersecting: "$steps.mark_720.anchor", min_target: { gte: 44 } }

@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s19-briefing
+title: 會前重點摘要：有哪些資訊、可用的工具、助手的能耐與界線
+summary: 進入 ready 階段時，引擎依生效的設定、環境檢查的結果與 AI 的接入狀態組出會前摘要，在第一頁投影片之前顯示。摘要列出的工具與界線必須與實際授予 AI 的相同。接著驗證開始播放後摘要收起、可以再打開，AI 離線時界線跟著改變，以及要不要顯示由定義檔決定。
+covers:
+  invariants: [I13, I16]
+  requirements: [R22, R28]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  # 卡帶：kickoff 回報六項，接著寫出「這份投影片的重點」。
+  agent: { adapter: mock, cassette: cassettes/s19.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T09:50:00+08:00" }
+  ids: { seed: 19 }
+  meeting: { phase: prepare }
+steps:
+  - id: attach
+    say: AI 接入並回報 kickoff。
+    do: { intent: agent.attach, data: { agent: ai } }
+    expect:
+      - fact: { type: agent.attached, where: { "data.agent": ai } }
+      - fact: { type: agent.ready }
+
+  - id: to_ready
+    say: 準備完成。引擎組出會前摘要：投影片 12 頁、AI 有哪些工具、助手不會做哪些事。這些都取自設定與事件記錄，不是 AI 自己說的。
+    do: { intent: meeting.phase.advance, data: { to: ready } }
+    expect:
+      - fact:
+          type: meeting.briefing.built
+          where:
+            "data.show": true
+            "data.deck.slide_count": 12
+            "data.deck.text_delivery": inline
+            "data.agents.0.agent": ai
+            "data.agents.0.tools": { contains: answer_submit }
+            "data.limits": { contains: ai_does_not_navigate }
+            "actor.kind": engine
+      - ui: { widget: briefing, visible: true, fullscreen: true }
+      - ui: { widget: briefing, part: limits, text: { contains: 不會自己翻頁 } }
+      - invariant: { id: I16 }
+      - invariant: { id: I13 }
+
+  - id: highlights
+    say: AI 寫好「這份投影片的重點」。摘要重新組一次，這一塊標明是 AI 寫的。
+    do: { clock: advance, ms: 3000 }
+    expect:
+      - fact: { type: meeting.briefing.built, where: { "data.highlights": { exists: true }, "data.highlights_by": ai } }
+      - ui: { widget: briefing, part: highlights, text: { contains: AI 撰寫 } }
+
+  - id: to_live
+    say: 開始播放。摘要卡收起，畫面是第一頁投影片。
+    do: { intent: meeting.phase.advance, data: { to: live } }
+    expect:
+      - fact: { type: meeting.phase.changed, where: { "data.to": live } }
+      - ui: { widget: briefing, visible: false }
+      - ui: { widget: deck, fullscreen: true }
+
+  - id: reopen
+    say: 會議中有人想再看一次助手能做什麼。Paul 從小助手打開摘要。
+    via: ui
+    do: { ui: click, target: { widget: assistant, part: briefing_button } }
+    expect:
+      - ui: { widget: briefing, visible: true }
+      - ui: { widget: briefing, part: tools, text: { contains: 問整份投影片 } }
+
+  - id: detach
+    say: AI 離線。摘要重新組一次：沒有 AI 可用，界線跟著改變。
+    do: { intent: agent.detach, data: { agent: ai } }
+    expect:
+      - fact: { type: agent.detached, where: { "data.agent": ai } }
+      - fact: { type: meeting.briefing.built, where: { "data.agents": { length: 0 }, "data.limits": { contains: no_ai } } }
+      - ui: { widget: briefing, part: limits, text: { contains: 目前沒有可用的 AI } }
+      - invariant: { id: I16 }
+
+  - id: hide_by_config
+    say: 要不要顯示摘要卡由定義檔決定。Paul 把它關掉，之後的摘要帶著 show 為 false。
+    do: { intent: config.set, data: { file: app.yaml, path: briefing.show, value: false } }
+    expect:
+      - fact: { type: config.changed, where: { "data.file": app.yaml, "data.path": briefing.show, "data.after": false } }
+      - fact: { type: meeting.briefing.built, where: { "data.show": false } }
+      - invariant: { id: I13 }

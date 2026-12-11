@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s07-ai-propose-accept-restore
+title: AI 提出修改、人接受、還原到早先時間點
+summary: 小芳要求在數字旁標明含上週延續的件數。AI 提出修改提案，畫面先不變；Paul 接受後才生效。之後 AI 拿著過期的 seq 再提一次，被拒絕。最後 Paul 在時間軸預覽並還原到一開始的 checkpoint。
+covers:
+  invariants: [I2, I9]
+  requirements: [R14, R15]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  xiaofang: { display: 小芳, role: PM }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  # ai_revision_policy 為 propose。
+  config: fixtures/config/default
+  agent: { adapter: mock, cassette: cassettes/s07.cassette.ndjson }
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 7 }
+  meeting: { phase: live, slide: 3 }
+steps:
+  - id: checkpoint
+    say: 動手之前，Paul 先建立一個 checkpoint。
+    do: { intent: rev.checkpoint, data: {} }
+    expect:
+      - fact: { type: rev.checkpointed, where: { "data.reason": manual } }
+
+  - id: mark
+    say: Paul 標記小芳說的那個數字。
+    as: xiaofang
+    do: { intent: mark.create, data: { anchor: { $anchor: { slide: 3, text: "逾期 12 件" } } } }
+    expect:
+      - fact: { type: mark.created, where: { "subject.slide.index": 3 } }
+
+  - id: ask_edit
+    say: 小芳要 AI 把數字改成帶說明的寫法。AI 提出一筆修改提案；因為政策是先提案，畫面與工作副本都還沒變。
+    as: xiaofang
+    do:
+      intent: ai.ask
+      data: { target_role: editor, anchor: "$steps.mark.anchor", text: 把這個數字改成「逾期 12 件（含上週延續 5 件）」 }
+    expect:
+      - fact: { type: ai.asked, where: { "data.target_role": editor } }
+      - fact: { type: ai.tool.called, where: { "data.tool": rev_propose, "data.ok": true } }
+      - fact: { type: rev.proposed, where: { "actor.kind": agent, "actor.id": ai, "data.origin": tool } }
+      - fact: { type: rev.applied, absent: true }
+      - dom: { anchor: "$steps.mark.anchor", text: "逾期 12 件" }
+      - file: { path: "{meetingDir}/work/deck.html", unchanged: true }
+
+  - id: accept
+    say: Paul 在 AI 視窗看過提案的前後對照，按下接受。這時畫面才改變；記錄上提案的是 AI，接受的是 Paul。
+    via: ui
+    do: { ui: click, target: { widget: ai_window, part: accept, item: "$steps.ask_edit.rev" } }
+    expect:
+      - fact:
+          type: rev.applied
+          where:
+            "subject.rev": "$steps.ask_edit.rev"
+            "actor.id": paul
+            "data.decided_by": human
+            "data.policy": propose
+      - dom: { anchor: "$steps.mark.anchor", text: { contains: 含上週延續 5 件 } }
+      - invariant: { id: I2 }
+
+  - id: paul_color
+    say: Paul 自己再把它標成紅色。
+    do:
+      intent: rev.propose
+      data:
+        summary: 把逾期件數標成紅色
+        ops:
+          - { op: set_style, target: { anchor: "$steps.mark.anchor" }, prop: color, before: null, after: "#c0392b" }
+    expect:
+      - fact: { type: rev.proposed, where: { "actor.id": paul, "data.origin": direct } }
+
+  - id: paul_apply
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.paul_color.rev" } }
+    expect:
+      - fact: { type: rev.applied, where: { "subject.rev": "$steps.paul_color.rev" } }
+
+  - id: stale_proposal
+    say: 小芳又請 AI 精簡文字。卡帶裡這一輪的 AI 帶著 Paul 改顏色之前的 seq 送出提案，引擎拒絕它，AI 得先讀新的事件再重提。
+    as: xiaofang
+    do: { intent: ai.ask, data: { target_role: editor, anchor: "$steps.mark.anchor", text: 再精簡一點 } }
+    expect:
+      - fact: { type: ai.tool.called, where: { "data.tool": rev_propose, "data.ok": false, "data.error.code": stale_base } }
+      - fact: { type: intent.rejected, where: { "data.intent": rev.propose, "data.reason": stale_base } }
+      - fact: { type: rev.proposed, absent: true }
+      - dom: { anchor: "$steps.mark.anchor", text: { contains: 含上週延續 5 件 } }
+      - invariant: { id: I9 }
+
+  - id: preview_restore
+    say: Paul 打開時間軸，把游標拖到一開始的 checkpoint。預覽出現在另一個唯讀檢視，正在投影的畫面沒有動。
+    via: ui
+    do:
+      ui: drag
+      target: { widget: timeline, part: scrubber }
+      to: { widget: timeline, part: checkpoint, item: "$steps.checkpoint.data.checkpoint" }
+      hold: true
+    expect:
+      - ui: { widget: preview, visible: true }
+      - dom: { surface: preview, anchor: "$steps.mark.anchor", text: "逾期 12 件" }
+      - dom: { surface: main, anchor: "$steps.mark.anchor", text: { contains: 含上週延續 5 件 } }
+      - fact: { type: rev.restored, absent: true }
+
+  - id: restore
+    say: 確認還原。兩筆修訂都被還原，但它們與這次還原都留在記錄裡。
+    do: { intent: rev.restore, data: { checkpoint: "$steps.checkpoint.data.checkpoint" } }
+    expect:
+      - fact: { type: rev.restored, where: { "data.checkpoint": "$steps.checkpoint.data.checkpoint", "data.undone": { length: 2 } } }
+      - dom: { anchor: "$steps.mark.anchor", text: "逾期 12 件" }
+      - state: { path: revisions.count, equals: 2 }
+      - invariant: { id: I2 }

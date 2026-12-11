@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# acp-gemini：app 在背景以 ACP 模式啟動 Gemini CLI（docs/13）。實際執行 gemini --help 有 --experimental-acp。
+# 認證沿用這台電腦上 Gemini CLI 的登入。
+schema: mwai.config.agent/1
+id: acp-gemini
+adapter: acp
+display: Gemini（ACP，背景執行）
+command:
+  argv: [gemini, --experimental-acp]
+
+# agent 自己的工具：讀與搜尋只准在起始目錄與工作目錄內，改檔、刪除、搬移、執行、連網一律拒絕（docs/13 D4）
+permissions:
+  fs_read: ["."]
+  fs_write: []
+  tools: by_role
+
+requires:
+  - id: gemini-cli
+    kind: cli
+    note: 需要另外安裝 Gemini CLI。
+  - id: google-account
+    kind: account
+
+provides:
+  delivery: push
+  streaming: true
+  cancel: true
+  resume: true
+  draft_copy: false
+
+detect:
+  argv: [gemini, --version]
+  timeout_ms: 5000
+
+install:
+  needs_consent: true
+  steps: []
+  manual:
+    - label: 登入 Gemini
+      hint: 在終端機執行 gemini 並完成登入；登入一定要由人操作。
+
+verify:
+  argv: [gemini, --version]
+  timeout_ms: 5000
+
+fallback:
+  disables: [ask, quick_actions]
+  message: 助手沒有啟動。按「重新啟動」再試一次；仍然失敗時看對話模式的「啟動指令」，在終端機執行同一個指令看錯誤訊息。

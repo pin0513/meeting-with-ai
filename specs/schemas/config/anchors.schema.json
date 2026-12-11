@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "anchors.yaml",
+  "description": "定位點解析的門檻與權重。預設值依技術驗證 4 的量測（spikes/tv4-anchor-thresholds/RESULTS.md）。四個權重的總和必須是 1（由 validate.mjs 檢查）。",
+  "type": "object",
+  "required": [
+    "schema",
+    "thresholds",
+    "weights",
+    "text_blend",
+    "when_tree_unmatched",
+    "text_context",
+    "screenshot"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "mwai.config.anchors/1"
+    },
+    "thresholds": {
+      "type": "object",
+      "required": [
+        "auto_bind_min_score",
+        "auto_bind_min_margin",
+        "ambiguous_min_score",
+        "tree_match_min_score"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "auto_bind_min_score": {
+          "description": "自動綁定所需的最低分數。",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "auto_bind_min_margin": {
+          "description": "自動綁定所需的最高分與第二名的最小差距。",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ambiguous_min_score": {
+          "description": "最高分達到這個值但未達自動綁定條件時，結果是 ambiguous；低於這個值是 not_found。",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tree_match_min_score": {
+          "description": "hot reload 時，樹比對挑的元素同時是評分的第一名，而且分數至少這麼高，才自動綁定。",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "weights": {
+      "type": "object",
+      "required": [
+        "text",
+        "css_path",
+        "table_coords",
+        "struct"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "文字與前後文（exact、prefix、suffix）。",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "css_path": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "table_coords": {
+          "description": "表格座標（列標題、欄標題）。",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "struct": {
+          "description": "結構（祖先標籤、子元素位置、class）。",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "description": "四項訊號的權重。某一項不適用時（例如元素不是表格的格子），它的權重依比例分給其餘各項。"
+    },
+    "text_blend": {
+      "description": "「文字」這一項內部的比例：原文、前文、後文。總和必須是 1（由 validate.mjs 檢查）。元素沒有文字時只用前文與後文。",
+      "type": "object",
+      "required": [
+        "exact",
+        "prefix",
+        "suffix"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "exact": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "prefix": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "suffix": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "when_tree_unmatched": {
+      "description": "hot reload 時，樹比對認為這個元素已經不在新版裡的處理方式。handoff：交給人（預設值，Paul 於 2026-11-29 決定）；score：再單獨用評分試一次，實測錯綁的比例由 0.12% 升到 0.22%。",
+      "enum": [
+        "handoff",
+        "score"
+      ]
+    },
+    "text_context": {
+      "description": "建立定位點時記錄的前後文長度（字元數）。",
+      "type": "object",
+      "required": [
+        "prefix_chars",
+        "suffix_chars"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prefix_chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suffix_chars": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "screenshot": {
+      "description": "建立定位點時是否存一張元素截圖，供待安置匣對照。",
+      "type": "object",
+      "required": [
+        "enabled",
+        "max_width"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_width": {
+          "type": "integer",
+          "minimum": 16
+        }
+      }
+    }
+  }
+}

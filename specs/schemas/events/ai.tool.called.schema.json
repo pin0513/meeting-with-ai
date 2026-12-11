@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ai.tool.called 的 data",
+  "description": "AI 呼叫了一個工具（讀取類與寫入類都記錄）。",
+  "type": "object",
+  "required": [
+    "tool",
+    "ok",
+    "duration_ms"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "turn": {
+      "description": "所屬的回應輪；外接 session 沒有輪的概念時為 null。",
+      "oneOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/turn_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tool": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "base_seq": {
+      "description": "寫入類工具帶的 base_seq。",
+      "type": "integer",
+      "minimum": 0
+    },
+    "error": {
+      "$ref": "../common.schema.json#/$defs/error"
+    },
+    "result": {
+      "description": "回傳內容的摘要。",
+      "type": "object"
+    }
+  }
+}

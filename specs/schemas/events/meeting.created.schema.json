@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meeting.created 的 data",
+  "description": "會議目錄建立完成。",
+  "type": "object",
+  "required": [
+    "title",
+    "participants",
+    "operator"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "display"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "../common.schema.json#/$defs/slug"
+          },
+          "display": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "operator": {
+      "description": "實際操作 app 的與會者 id。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    }
+  }
+}

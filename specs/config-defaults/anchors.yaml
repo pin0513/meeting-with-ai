@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../schemas/config/anchors.schema.json
+# anchors.yaml：定位點解析的門檻與權重。
+# 數值依技術驗證 4 的量測（spikes/tv4-anchor-thresholds/RESULTS.md）：198 份真實投影片、30,158 個定位點、15 種模擬的重新產生。
+# 用驗證的那一半（99 份）量到的結果：
+#   單獨用評分：自動綁對 88.0%、錯綁 0.34%、交給人 11.7%
+#   與樹比對合用：自動綁對 93.6%、錯綁 0.12%、交給人 6.2%
+# TODO-VERIFY: 量測用的是模擬的重新產生與合成的抽樣；真實的前後版本只有 49 對，而且只有 28% 的定位點有依據可以判對錯。
+schema: mwai.config.anchors/1
+
+thresholds:
+  auto_bind_min_score: 0.85    # 自動綁定：最高分至少這麼高
+  auto_bind_min_margin: 0.05   # 自動綁定：而且領先第二名至少這麼多（原本的 0.15 讓 13.7% 的定位點在投影片完全沒改時也綁不上）
+  ambiguous_min_score: 0.60    # 最高分達到這個值但未達自動綁定條件 → ambiguous；更低 → not_found（這個值沒有量測）
+  tree_match_min_score: 0.50   # hot reload 時：樹比對挑的元素同時是評分的第一名，而且分數至少這麼高，才自動綁定
+
+# 四個權重的總和必須是 1。量測比較過 5 種其他比例，沒有一種比這組好。
+# 某一項訊號不適用時（例如元素不是表格的格子），它的權重依比例分給其餘各項。
+weights:
+  text: 0.45           # 文字與前後文
+  css_path: 0.20
+  table_coords: 0.20   # 表格座標（列標題、欄標題）
+  struct: 0.15         # 結構（祖先標籤、子元素位置、class）
+
+# 「文字」這一項內部的比例，總和必須是 1。元素沒有文字時只用前文與後文。
+text_blend:
+  exact: 0.4
+  prefix: 0.3
+  suffix: 0.3
+
+# hot reload 時，樹比對認為這個元素已經不在新版裡，要怎麼辦。
+#   handoff：交給人（錯綁 0.12%、交給人 6.2%）
+#   score：  再單獨用評分試一次（錯綁 0.22%、交給人 5.3%；目標真的被移除時錯綁 1.22%）
+# Paul 於 2026-11-29 決定：交給人，不再單獨用評分試一次。
+when_tree_unmatched: handoff
+
+# 建立定位點時記錄的前後文長度（字元數）。
+text_context:
+  prefix_chars: 32
+  suffix_chars: 32
+
+# 建立定位點時存一張元素截圖，供待安置匣對照。
+screenshot:
+  enabled: true
+  max_width: 480

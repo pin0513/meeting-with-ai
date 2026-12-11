@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../schemas/config/deck-profile.schema.json
+# class-toggle：.slide 以切換 class 顯示目前頁。class 名稱可能是 active、on、visible，做成參數。
+# TODO-VERIFY: detect、nav 尚未對已盤點的 168 份投影片回測；回測目標是 0 份誤判。
+# TODO-VERIFY: 目前頁的 class 是寫在來源 HTML 內，還是由 script 在載入時加上，尚未確認；
+#              這決定 detect 要在靜態文件樹上執行，還是在載入完成後的 DOM 上執行。
+schema: mwai.config.deck-profile/1
+id: class-toggle
+display: class 切換
+priority: 30
+
+detect:
+  all:
+    - { selector: ".slide", min: 2 }
+  any:
+    - { selector: ".slide.active" }
+    - { selector: ".slide.on" }
+    - { selector: ".slide.visible" }
+
+slide_selector: ".slide"
+title_selectors: ["h1", "h2", "h3"]
+
+nav:
+  kind: class-toggle
+  # 引擎採用文件中實際出現的那一個。
+  active_class: [active, "on", visible]
+
+volatile:
+  classes: [active, "on", visible]
+  style_props: []
+
+stable_attrs: [id, "data-*", name, href, src, alt, aria-label]
+positional_id_patterns: []

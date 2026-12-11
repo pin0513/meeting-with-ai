@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../schemas/config/app.schema.json
+# app.yaml：全域設定。會議目錄的 overrides/app.yaml 可以只寫要改的鍵來覆寫。
+schema: mwai.config.app/1
+
+appearance:
+  theme: system          # system | light | dark
+  locale: zh-TW
+  font_scale: 1.0
+
+# 小助手：浮動、可拖曳、可縮成一個點。
+assistant:
+  corner: bottom-right
+  offset: { x: 24, y: 24 }
+  start_collapsed: true  # 進入播放時縮成一個點
+  avoid_selection: true  # 展開時自動避開被標記的元素
+
+# 會議根目錄。每場會議在其下建立一個 YYYYMMDD-HHmm-slug 目錄。
+# 路徑只能用變數 {home}、{configDir} 或相對路徑。
+meetings_root: "{home}/MeetingWithAI/meetings"
+
+storage:
+  blob_threshold_bytes: 8192   # 內容超過 8 KB 改放 blobs/
+
+# 自動 checkpoint：兩個條件先到者觸發。
+# TODO-VERIFY: 這兩個間隔是起始值，沒有量測過還原所需時間；實作後以 127 頁樣本量測「最近的 checkpoint 加重放」的耗時再調整。
+checkpoint:
+  every_events: 200
+  every_minutes: 5
+
+# TODO(Paul): 這是暫定值。三個選項與取捨見 docs/adr；請你決定預設值並寫下理由。
+# 選項：propose（先提案，由人接受後才套用）| auto_style_only（只有純樣式操作自動套用）| auto（全部自動套用）
+# 三個選項都有同一個例外：帶有 script、事件屬性、javascript: 網址的修改一律先成為提案（Paul 於 2026-11-28 決定）。
+ai_revision_policy: propose
+
+# 以下四段是 Paul 於 2026-11-28 決定的（docs/12 的第 8 到 13 項）。對應的功能還沒有劇情腳本。
+
+# AI 回答裡的引用。引擎核對「引用的原文片段確實在所指的那一頁或那份資料裡」之後，畫面才把它顯示成連結。
+answer_refs:
+  unverified: show_marked   # 核對不到原文的引用：show_marked 顯示但標示「未核對」| hide 不顯示
+
+# AI 怎麼取得投影片的文字（Paul 於 2026-11-29 決定；同一天依補量測的結果把門檻從 10 萬字元改成 6 萬字元）。
+# 整份投影片的文字不超過這個字元數，而且 AI 是由 app 啟動的：整份放進該 session 的開場。
+# 超過，或 AI 是經 MCP 接入的：改用工具讀（deck_outline、deck_slide、deck_search）。填 0 表示一律用工具。
+# 字元數的算法：引擎在 prepare 階段建立的每頁文字（deck_slide 以 text 格式回傳的內容）加上頁的標示，全部相加。
+# 補量測（spikes/tv5-answer-page/RESULTS-2.md）：98,282 字元是 107,702 個 token，放得進去（SDK 回報的 context 上限 1,000,000），開場 2.4 秒。
+# 但 claude-haiku-5-5 的單次請求輸入超過 10 萬個 token 時，單價是 5 倍：每題 0.0124 美元，54,274 字元那份是 0.0015 美元。
+# 所以門檻定在 6 萬字元：開場約 6.6 萬個 token，連續問 30 題之後仍在 10 萬個 token 以內。
+# TODO-VERIFY: 字元換算成 token 的比例只有合成的中文投影片的數字（每字元約 1.1 個 token）；同一個 session 連續問、輸入逐漸變長時的費用沒有量。
+deck_text:
+  inline_max_chars: 60000
+
+# 會前重點摘要：進入 ready 階段時，在第一頁投影片之前顯示摘要卡。
+briefing:
+  show: true
+
+# 會前資料：setup 加入的檔案在 prepare 階段存成會議目錄內的快照（context/）。
+# 第一版只收純文字類。repo 不存快照，只在 MEETING.md 列路徑，並在會前摘要的界線裡寫明。
+context:
+  accept: [md, txt, csv, json, html]
+
+# 螢幕與視窗。尺寸一律是邏輯解析度（macOS 顯示設定裡的「看起來像」）。不做響應式版面與手機版。
+display:
+  min_logical: { w: 1280, h: 720 }   # 支援的最小螢幕，含鏡像輸出到 720p 的投影機
+  slide_min_width: 800               # 投影片被抽屜或時間軸推開、等比例縮小之後，顯示寬度不得小於這個值
+  drawer_when_narrow: overlay        # 放不下時：overlay 抽屜改成蓋在投影片上並標示 | shrink 投影片繼續縮小

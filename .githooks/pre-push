@@ -1,0 +1,12 @@
+#!/bin/sh
+# 推送前：先跑守門（docs/20 的 O1，只在 git config mwai.publicGuard=true 的 clone 生效；規則見 tools/check-push.mjs），
+# 再跑完整驗證（npm run verify，含所有 Electron 冒煙；提交前只跑快層）。任一項不過就中止推送。
+cd "$(git rev-parse --show-toplevel)" || exit 1
+input=$(cat)
+printf '%s\n' "$input" | node tools/check-push.mjs "$1" || exit 1
+printf '%s\n' "$input" | grep -qv '^(delete)' || exit 0
+echo "pre-push：執行 npm run verify（完整層）"
+if ! npm run --silent verify; then
+  echo "pre-push：完整驗證沒有通過，這次推送已中止。" >&2
+  exit 1
+fi

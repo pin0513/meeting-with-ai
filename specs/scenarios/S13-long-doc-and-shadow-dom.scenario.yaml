@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s13-long-doc-and-shadow-dom
+title: 長文件與 shadow DOM
+summary: 這次報告不是投影片，而是一份沒有分頁的長文件，其中一個指標卡片放在 shadow DOM 裡。app 依標題分節；標記、筆記、修改在一般段落、表格儲存格與 shadow DOM 內都能用；文件重新產生後，三個標記都能重新綁定。
+covers:
+  invariants: [I4, I10]
+  requirements: [R06, R24]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  azhe: { display: 阿哲, role: QA }
+fixtures:
+  deck: fixtures/decks/long-scroll-shadow.html
+  # regen 是同一份內容重新產生的版本：元素的 id 與 class 順序不同，文字與結構相同。
+  deck_updates: { regen: fixtures/decks/long-scroll-shadow.regen.html }
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T14:00:00+08:00" }
+  ids: { seed: 13 }
+  meeting: { phase: live }
+steps:
+  - id: goto_section
+    say: 這份文件沒有分頁，app 依 main 裡的 h1、h2 分節。Paul 跳到第 4 節。
+    do: { intent: deck.navigate, data: { to: 4 } }
+    expect:
+      - fact: { type: deck.navigated, where: { "subject.slide.index": 4 }, within_ms: 100 }
+      - state: { path: deck.profile, equals: long-scroll }
+      - dom: { selector: "main h1, main h2", count: { gte: 4 } }
+
+  - id: mark_paragraph
+    say: 阿哲指著一段文字，Paul 點選它。定位點的範圍是「節」，用標題路徑記錄，不是頁碼。
+    as: azhe
+    via: ui
+    do: { ui: click, target: { anchor: { text: 回應時間中位數較上月增加 } } }
+    expect:
+      - fact:
+          type: mark.created
+          where:
+            "data.anchor.scope.kind": section
+            "data.anchor.scope.section_path": { length: 2 }
+            "data.anchor.host_chain": { length: 0 }
+      - ui: { widget: assistant, not_intersecting: "$last.anchor" }
+      - invariant: { id: I4 }
+
+  - id: mark_shadow
+    say: 指標卡片的內容在 shadow DOM 裡。點選照樣有效，定位點多記了一層 shadow host。
+    via: ui
+    do: { ui: click, target: { anchor: { text: p95 480 ms } } }
+    expect:
+      - fact: { type: mark.created, where: { "data.anchor.host_chain": { length: 1 } } }
+      - dom: { anchor: "$last.anchor", in_shadow_root: true, exists: true }
+      - ui: { widget: pin, item: "$last.anchor", visible: true }
+
+  - id: mark_cell
+    say: 表格的儲存格除了文字，還記下它的列標題與欄標題。
+    do: { intent: mark.create, data: { anchor: { $anchor: { text: "1,204" } } } }
+    expect:
+      - fact:
+          type: mark.created
+          where:
+            "data.anchor.target.role.kind": table_cell
+            "data.anchor.target.role.row_header": { exists: true }
+            "data.anchor.target.role.col_header": { exists: true }
+
+  - id: note_shadow
+    say: 在 shadow DOM 裡的那個數字上記一則筆記。
+    as: azhe
+    do: { intent: note.create, data: { anchor: "$steps.mark_shadow.anchor", body: p95 的量測區間要註明。 } }
+    expect:
+      - fact: { type: note.created, where: { "subject.anchor": "$steps.mark_shadow.anchor" } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", frontmatter: { anchor: "$steps.mark_shadow.anchor" } }
+
+  - id: style_shadow
+    say: 修改也能套用到 shadow DOM 內的元素。
+    do:
+      intent: rev.propose
+      data:
+        summary: 把 p95 標成粗體
+        ops:
+          - { op: set_style, target: { anchor: "$steps.mark_shadow.anchor" }, prop: font-weight, before: null, after: "700" }
+    expect:
+      - fact: { type: rev.proposed, where: { "data.origin": direct } }
+
+  - id: style_apply
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.style_shadow.rev" } }
+    expect:
+      - fact: { type: rev.applied, where: { "subject.rev": "$steps.style_shadow.rev" } }
+      - dom: { anchor: "$steps.mark_shadow.anchor", in_shadow_root: true, style: { font-weight: "700" } }
+
+  - id: regenerate
+    say: 文件被重新產生：id 與 class 的順序都變了，內容沒變。
+    do: { fs: copy, from: "$fixtures.deck_updates.regen", path: "{source}" }
+    expect:
+      - fact: { type: deck.source.changed }
+      - fact: { type: deck.reloaded, absent: true }
+
+  - id: reload
+    say: Paul 載入新版。三個標記都靠文字、結構與表格座標重新綁定，修改也重新套用，沒有任何項目進待安置匣。
+    do: { intent: deck.reload, data: { confirm: true } }
+    expect:
+      - fact:
+          type: deck.reloaded
+          where:
+            "data.marks.total": 3
+            "data.marks.rebound": 3
+            "data.marks.orphaned": 0
+            "data.revisions.rebased": 1
+      - fact: { type: anchor.rebound, where: { "data.degraded": false }, count: 3 }
+      - fact: { type: rev.rebased, where: { "subject.rev": "$steps.style_shadow.rev" } }
+      - dom: { anchor: "$steps.mark_shadow.anchor", in_shadow_root: true, style: { font-weight: "700" } }
+      - state: { path: pending.count, equals: 0 }
+      - invariant: { id: I4 }
+      - invariant: { id: I10 }

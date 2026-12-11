@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "agent.attached 的 data",
+  "description": "一個 AI session 接上這場會議。",
+  "type": "object",
+  "required": [
+    "agent",
+    "definition",
+    "adapter",
+    "roles",
+    "delivery"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "agent": {
+      "description": "meeting.yaml 的 agents[].id。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "definition": {
+      "description": "agents/<id>.yaml 的 id。",
+      "$ref": "../common.schema.json#/$defs/slug"
+    },
+    "adapter": {
+      "enum": [
+        "claude-managed",
+        "mcp-bridge",
+        "mock",
+        "acp"
+      ]
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/slug"
+      },
+      "minItems": 1
+    },
+    "delivery": {
+      "$ref": "../common.schema.json#/$defs/delivery"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "context.source.changed 的 data",
+  "description": "一份會前資料的原始檔在存快照之後被改過。快照不會自動更新，畫面提示來源已更新。",
+  "type": "object",
+  "required": [
+    "source",
+    "sha256"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "source": {
+      "$ref": "../common.schema.json#/$defs/context_source_id"
+    },
+    "sha256": {
+      "description": "原始檔目前的雜湊。",
+      "$ref": "../common.schema.json#/$defs/sha256"
+    }
+  }
+}

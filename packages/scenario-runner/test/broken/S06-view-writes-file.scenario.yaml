@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../../../../specs/schemas/scenario.schema.json
+# 刻意做壞：期望「只是檢視舊版本」會把舊內容寫回筆記檔。執行器必須在 view_old_version 失敗。
+schema: mwai.scenario/1
+id: s06-note-edit-revert-versions
+title: 筆記編修、還原、版本切換，時間軸顯示
+summary: 阿哲提了一則筆記；之後在 app 內改一次、在 app 外用編輯器改一次、還原到第一版、切換檢視舊版本、改狀態。每一次都留下版本，筆記檔始終等於事件記錄重建的結果，時間軸看得到全部經過。
+covers:
+  invariants: [I5]
+  requirements: [R07, R10, R13]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+  azhe: { display: 阿哲, role: QA }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 6 }
+  meeting: { phase: live, slide: 7 }
+steps:
+  - id: create
+    say: 阿哲對第 7 頁的測試通過率有意見，Paul 替他記下。
+    as: azhe
+    do: { intent: note.create, data: { slide: 7, body: 通過率要補上分母。 } }
+    expect:
+      - fact: { type: note.created, where: { "data.version": 1, "data.status": open, "actor.on_behalf_of": azhe } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", contains: 通過率要補上分母, frontmatter: { version: 1, status: open } }
+
+  - id: edit_in_app
+    say: 討論後，Paul 在 app 裡把筆記寫得更具體。
+    do: { intent: note.edit, data: { note: "$steps.create.note", body: 通過率要補上分母，並說明被略過的測試案例是否計入。 } }
+    expect:
+      - fact: { type: note.edited, where: { "data.version": 2, "data.previous_version": 1, "actor.id": paul, "actor.via": script } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", frontmatter: { version: 2 } }
+
+  - id: edit_outside
+    say: 阿哲在自己的編輯器打開同一個筆記檔，加了一行。app 監看到之後吸收成一個新版本，不覆蓋。
+    as: azhe
+    do: { fs: append, path: "{meetingDir}/notes/n_0001.md", content: "\n補充：上週的分母是 412 個案例。\n" }
+    expect:
+      - fact: { type: note.edited, where: { "data.version": 3, "actor.via": file } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", contains: 上週的分母是 412 個案例, frontmatter: { version: 3 } }
+
+  - id: revert
+    say: 補充的數字後來發現是錯的，Paul 把筆記還原到第二版。還原會產生第四版，前三版都還在。
+    do: { intent: note.revert, data: { note: "$steps.create.note", to_version: 2 } }
+    expect:
+      - fact: { type: note.reverted, where: { "data.version": 4, "data.to_version": 2 } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", not_contains: 412 個案例, frontmatter: { version: 4 } }
+
+  - id: view_old_version
+    say: 在筆記抽屜切到第三版看看當時寫了什麼。只是檢視，不產生任何記錄。
+    via: ui
+    do: { ui: select, target: { widget: notes_drawer, part: version_switch, item: "$steps.create.note" }, value: 3 }
+    expect:
+      - ui: { widget: notes_drawer, part: note_body, text: { contains: 412 個案例 } }
+      - fact: { type: note.reverted, absent: true }
+      - fact: { type: note.edited, absent: true }
+      - file: { path: "{meetingDir}/notes/n_0001.md", contains: 412 個案例 }
+
+  - id: resolve
+    say: 這個問題有結論了，Paul 把筆記標為已解決。
+    do: { intent: note.set_status, data: { note: "$steps.create.note", status: resolved } }
+    expect:
+      - fact: { type: note.status.changed, where: { "data.from": open, "data.to": resolved } }
+      - file: { path: "{meetingDir}/notes/n_0001.md", frontmatter: { status: resolved, version: 4 } }
+
+  - id: timeline
+    say: 打開時間軸。橫軸是會議經過的時間，泳道依頁碼、人、checkpoint 分開，剛才五次變動都在上面。
+    via: ui
+    do: { ui: invoke, target: { action: timeline.toggle } }
+    expect:
+      - ui: { widget: timeline, visible: true, lanes: [slides, "human:paul", checkpoints] }
+      - ui: { widget: timeline, part: events, count: { gte: 5 } }
+      - invariant: { id: I5 }

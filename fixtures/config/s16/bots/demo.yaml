@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../schemas/config/bot.schema.json
+# demo：示範模式的助手（docs/14 E7）。接模擬 AI，不花錢、不需要登入。修改提案走修改者（editor）角色：技能「標題改紅色」與對話模式的「請 AI 修改投影片」。
+schema: mwai.config.bot/1
+id: demo
+display: 示範助手（模擬 AI）
+agent: acp-demo
+role: responder
+init_dir: deck_dir
+soul: |
+  你是示範用的模擬助手：先講結論、標出依據在第幾頁；可以翻頁（要主持人同意）與提出微調元素的修改（要人按套用）。
+skills:
+  - id: explain-page
+    title: 講解這頁
+    prompt: 講解第 {page} 頁的重點。
+  - id: likely-questions
+    title: 聽眾會問什麼
+    prompt: 第 {page} 頁，聽眾會問什麼？
+  - id: one-line
+    title: 一句話摘要
+    prompt: 第 {page} 頁一句話摘要。
+  - id: make-red
+    title: 標題改紅色
+    prompt: 把第 {page} 頁的標題改成紅色。
+    role: editor
+abilities:
+  navigate: true
+  propose_edits: true
+  read_init_dir: true
+history_resume: 10

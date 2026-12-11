@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../schemas/config/agent.schema.json
+# claude-managed：由 app 透過 Claude Agent SDK 啟動並代管的 Claude Code session，對話顯示在常駐 AI 視窗。
+# provides 的能力（串流、取消、續接、自訂工具）已以技術驗證 2 實測，見 spikes/tv2-agent-sdk/RESULTS.md；
+# draft_copy（AI 改草稿副本，引擎比對出操作）已以技術驗證 3 實測。
+schema: mwai.config.agent/1
+id: claude-managed
+adapter: claude-managed
+display: Claude（由 app 代管）
+# 模型一律明確指定（Paul 於 2026-11-29 決定）。省略時實測用的是 claude-fable-5-2，是最貴的。
+# 每個角色一個長駐的 session，所以可以依角色用不同的模型：
+#   responder（即時問答）用 claude-haiku-5-5：技術驗證 5 的命中率 166/168，與 claude-sonnet-5-5 的 168/168 分不出高下，每題費用約十分之一。
+#   editor（修改）用 claude-sonnet-5-5：技術驗證 3 的 14 個修改任務用的就是它。
+# model 是 model_by_role 沒有列到的角色用的值，目前是 scribe（會議記錄）；Paul 於 2026-11-29 確認 scribe 沿用這個值。
+# 補量測（spikes/tv5-answer-page/RESULTS-2.md）：21 題盲測，Haiku 的回答品質量不出比 Sonnet 差；三種狀態 Haiku 填對 96.0%，Sonnet 50 次全對。
+# 注意 claude-haiku-5-5 有兩張價目表：單次請求的輸入超過 10 萬個 token，單價是 5 倍。見 app.yaml 的 deck_text。
+# TODO-VERIFY: 兩個模型做會議記錄的結果沒有量測。
+model: claude-sonnet-5-5
+model_by_role:
+  responder: claude-haiku-5-5
+  editor: claude-sonnet-5-5
+
+# 檔案工具的範圍由 app 的 PreToolUse hook 逐一判斷路徑來把關，不依賴 SDK 內建的目錄界線。
+# 已以技術驗證 3 實測，見 spikes/tv3-draft-diff/RESULTS.md。不提供 Bash。
+permissions:
+  fs_read: ["."]        # 整個會議目錄
+  fs_write: []          # 草稿副本目錄由 provides.draft_copy 開放，不需另外列
+  tools: by_role
+
+requires:
+  - id: claude-agent-sdk
+    kind: bundled
+    note: 套件 @anthropic-ai/claude-agent-sdk，隨 app 發佈。
+  - id: claude-code-cli
+    kind: bundled
+    note: Claude Agent SDK 自帶 Claude Code 執行檔（各平台一個獨立套件，macOS arm64 約 384 MB），不需要系統另外安裝。已實測。
+  - id: claude-account
+    kind: account
+    note: "需要可用的認證。實測可沿用這台電腦上 Claude Code 既有的登入。TODO-VERIFY: 官方文件要求第三方產品改用 API key 認證；API key 這條路尚未實測。"
+
+provides:
+  delivery: push
+  streaming: true
+  cancel: true
+  resume: true
+  draft_copy: true
+
+detect:
+  builtin: true
+
+install:
+  needs_consent: true
+  steps: []             # 沒有要安裝的東西：執行檔隨 app 發佈
+  manual:
+    - label: 設定認證
+      hint: "TODO-VERIFY: 查證未登入時要帶使用者做什麼。實測未登入時的錯誤訊息是「Not logged in · Please run /login」。"
+
+verify:
+  builtin: true
+
+fallback:
+  disables: [ask, quick_actions, minutes, ai_revision]
+  message: 找不到可用的 Claude Code。播放、標記、筆記與手動修改都不受影響。要啟用 AI，請在環境檢查畫面安裝並登入，或改用外接 session。

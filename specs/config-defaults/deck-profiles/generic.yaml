@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../schemas/config/deck-profile.schema.json
+# generic：接住其餘格式。依 .slide 的文件順序切頁，以鍵盤事件交給投影片自己的 script 翻頁。
+# detect 留空表示一律成立；priority 是 0，所以只有其他規則都不成立時才輪到它。
+# ⓘ [通知] 文件內完全沒有 .slide 時，整份文件視為單一頁，定位點的 scope 用 document。
+# ⓘ [通知] 鍵盤翻頁只能相對移動；跳到指定頁時由引擎連續送出多次按鍵，並以畫面上可見的頁核對是否到位。
+# TODO-VERIFY: 以鍵盤事件翻頁在未認出翻頁機制的投影片上是否可靠，尚未實測；這是本設計已知最大的技術風險之一。
+schema: mwai.config.deck-profile/1
+id: generic
+display: 其他（.slide 順序加鍵盤翻頁）
+priority: 0
+
+detect: {}
+
+slide_selector: ".slide"
+title_selectors: ["h1", "h2", "h3", "[data-title]"]
+
+nav:
+  kind: keyboard
+  next_key: ArrowRight
+  prev_key: ArrowLeft
+
+volatile:
+  classes: [active, current, "on", visible, present, past, future]
+  style_props: [display, opacity, transform, visibility]
+
+stable_attrs: [id, "data-*", name, href, src, alt, aria-label]
+positional_id_patterns: []

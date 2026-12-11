@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../schemas/config/meeting.schema.json
+# meeting.yaml：一場會議的設定。這個目錄是會議目錄的樣板，目錄名稱就是會議的 id。
+# 會議目錄內只用相對路徑；指向目錄外的來源檔用變數（例如 {home}）書寫，不寫絕對路徑。
+schema: mwai.meeting/1
+id: 20260105-1000-weekly-review
+title: 專案週會（2026 年 1 月第 1 週）
+scheduled_at: "2026-01-05T10:00:00+08:00"
+
+deck:
+  # app 只讀取來源，不寫入。每次載入都在 source/ 存一份快照，所以會議目錄搬移後仍可播放。
+  source:
+    kind: file
+    path: "{home}/Reports/weekly-review/index.html"
+  profile: auto        # auto：依各 deck profile 的 detect 自動辨識；也可直接填 deck profile 的 id
+
+participants:
+  - { id: paul, display: Paul, title: 主持 }
+  - { id: xiaofang, display: 小芳, title: PM }
+  - { id: azhe, display: 阿哲, title: QA }
+
+# 第一版只有單一操作者；其他人提出的內容由操作者以「現在是誰在說」切換器記在對方名下。
+operator: paul
+
+# 要用的 AI。definition 是 agents/<id>.yaml 的 id；roles 是 roles/<id>.md 的 id。空陣列表示不使用 AI。
+agents:
+  - id: claude
+    definition: claude-managed
+    roles: [responder, editor, scribe]
+
+context: MEETING.md

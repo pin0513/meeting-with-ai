@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Debug 主控台｜MeetingWithAI</title>
+<link rel="stylesheet" href="debug-console.css">
+</head>
+<body>
+<!-- Debug 模式（--debug-console）才會開：即時列出 main 行程、各視窗 console、引擎事件、側欄操作與錯誤；點一列展開細節 -->
+<header>
+  <div class="row">
+    <label><input type="checkbox" data-level="debug" checked> debug</label>
+    <label><input type="checkbox" data-level="info" checked> info</label>
+    <label><input type="checkbox" data-level="warn" checked> warn</label>
+    <label><input type="checkbox" data-level="error" checked> error</label>
+    <select id="source"><option value="">全部來源</option></select>
+    <input id="q" type="search" placeholder="搜尋訊息與細節">
+    <span id="counts"></span>
+  </div>
+  <div class="row">
+    <button id="pause">暫停捲動</button>
+    <button id="clear">清除畫面</button>
+    <button id="copy">複製目前顯示的</button>
+    <button data-devtools="deck">DevTools：投影片</button>
+    <button data-devtools="panel">DevTools：側欄</button>
+    <button data-devtools="self">DevTools：主控台</button>
+    <button id="reveal">打開 log 資料夾</button>
+    <span id="file"></span>
+  </div>
+</header>
+<main id="list"></main>
+<script type="module" src="debug-console.js"></script>
+</body>
+</html>

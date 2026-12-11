@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+*.log
+
+# 技術驗證的輸出含本機檔案路徑，不進版控
+spikes/**/out/
+/ai-smoke*.json
+local/
+
+# Claude Code 的本機設定（local 層的 plugin 啟用，含公司 marketplace），不進版控
+.claude/settings.local.json
+/dist/
+/.prose-check/

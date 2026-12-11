@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=../schemas/scenario.schema.json
+schema: mwai.scenario/1
+id: s15-broken-note-count
+title: 可攜：會議目錄搬移後重開狀態相同
+summary: 一場有標記、筆記與修改的會議，整個目錄被搬到另一個位置並改名。重新開啟後狀態完全相同，可以繼續寫入。會議目錄裡沒有任何絕對路徑。
+covers:
+  invariants: [I5, I11]
+  requirements: [R02, R21]
+cast:
+  paul: { display: Paul, role: 主持, operator: true }
+fixtures:
+  deck: fixtures/decks/stage-hash-12p.html
+  config: fixtures/config/default
+  clock: { mode: virtual, start: "2026-01-05T10:00:00+08:00" }
+  ids: { seed: 15 }
+  meeting: { phase: live, slide: 3 }
+steps:
+  - id: mark
+    say: 先讓這場會議有一些內容：一個標記。
+    do: { intent: mark.create, data: { anchor: { $anchor: { slide: 3, text: "逾期 12 件" } } } }
+    expect:
+      - fact: { type: mark.created }
+
+  - id: note
+    say: 一則筆記。
+    do: { intent: note.create, data: { anchor: "$steps.mark.anchor", body: 搬移之前寫的筆記。 } }
+    expect:
+      - fact: { type: note.created }
+
+  - id: propose
+    say: 一筆修改。
+    do:
+      intent: rev.propose
+      data:
+        summary: 把逾期件數標成紅色
+        ops:
+          - { op: set_style, target: { anchor: "$steps.mark.anchor" }, prop: color, before: null, after: "#c0392b" }
+    expect:
+      - fact: { type: rev.proposed }
+
+  - id: apply
+    say: 套用。
+    do: { intent: rev.apply, data: { rev: "$steps.propose.rev" } }
+    expect:
+      - fact: { type: rev.applied }
+
+  - id: verify_before
+    say: 搬移之前先比對一次，並確認會議目錄裡沒有絕對路徑。
+    do: { engine: verify }
+    expect:
+      - state: { path: verify.ok, equals: true }
+      - file: { path: "{meetingDir}/meeting.yaml", not_contains: "{sandbox}" }
+      - invariant: { id: I11 }
+
+  - id: stop
+    say: 關閉 app。
+    do: { engine: stop }
+    expect:
+      - state: { path: engine.running, equals: false }
+
+  - id: move
+    say: 把整個會議目錄搬到另一個位置，並改了名字。
+    do: { fs: move, from: "{meetingDir}", path: "{sandbox}/relocated/weekly-review-moved" }
+    expect:
+      - file: { path: "{sandbox}/relocated/weekly-review-moved/events.ndjson", exists: true }
+      - file: { path: "{meetingDir}/events.ndjson", exists: false }
+
+  - id: reopen
+    say: 從新的位置開啟。不需要復原，階段與內容都和搬移前一樣。
+    do: { engine: start, meeting_dir: "{sandbox}/relocated/weekly-review-moved" }
+    expect:
+      - fact: { type: engine.started }
+      - fact: { type: engine.recovered, absent: true }
+      - state: { path: meeting.phase, equals: live }
+      - state: { path: notes.count, equals: 2 }
+      - state: { path: revisions.count, equals: 1 }
+
+  - id: verify_after
+    say: 再比對一次：從記錄檔重建的結果，與搬移之前的雜湊相同。
+    do: { engine: verify, meeting_dir: "{sandbox}/relocated/weekly-review-moved" }
+    expect:
+      - state: { path: verify.ok, equals: true }
+      - invariant: { id: I5, params: { same_digest_as: verify_before } }
+      - invariant: { id: I11 }
+
+  - id: write_after_move
+    say: 搬移之後可以繼續寫入。
+    do: { intent: note.edit, data: { note: "$steps.note.note", body: 搬移之後改過的筆記。 } }
+    expect:
+      - fact: { type: note.edited, where: { "data.version": 2 } }
+      - file: { path: "{sandbox}/relocated/weekly-review-moved/notes/n_0001.md", contains: 搬移之後改過的筆記 }
