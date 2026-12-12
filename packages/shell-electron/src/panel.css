@@ -155,6 +155,12 @@ button.ai-off, button.ai-off:hover { opacity: .38; cursor: not-allowed; }
 .pane { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
 .pane[hidden] { display: none; }
 #pane-script .card { margin-top: 0; }
+#notes-scope { display: inline-flex; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+#notes-scope button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 3px 12px; font-size: 12px; }
+#notes-scope button.on { background: var(--card); color: var(--fg); font-weight: 600; }
+#page-notes li.group { background: transparent; border: 0; padding: 6px 0 0; }
+#page-notes li.group button { border: 0; background: transparent; padding: 0; font-weight: 600; color: var(--fg); cursor: pointer; text-align: left; }
+#page-notes li.group.current button { color: var(--primary); }
 #page-notes { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
 #page-notes li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
 #page-notes li.empty { background: transparent; border-style: dashed; }

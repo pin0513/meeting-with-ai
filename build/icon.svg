@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- MeetingWithAI 的 app 圖示（2026-12-12）：一張投影片（人標的橘色重點）＋ AI 的對話泡泡（星芒）。
+       顏色取自 app：主色藍 #1f5fbf、人的橘 #e8742a、AI 的青綠 #0b6e69。macOS 格線：824×824 主體、圓角 185、留 100 邊。
+       改這個檔之後執行 node tools/build-icon.mjs 重新產生 icon.png 與 icon.icns。 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a7be0"/>
+      <stop offset="1" stop-color="#173f86"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.14"/>
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ai" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1fc2b2"/>
+      <stop offset="1" stop-color="#0b6e69"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#071a3d" flood-opacity="0.35"/>
+    </filter>
+    <filter id="body" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#body)"/>
+  <!-- 光澤：由上往下淡掉（不留邊線） -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+  <!-- 投影片 -->
+  <g filter="url(#shadow)">
+    <rect x="214" y="236" width="540" height="372" rx="40" fill="#fbfaf7"/>
+  </g>
+  <rect x="270" y="296" width="230" height="40" rx="20" fill="#1f5fbf"/>
+  <rect x="262" y="376" width="300" height="44" rx="12" fill="#e8742a" opacity="0.28"/>
+  <rect x="270" y="386" width="280" height="24" rx="12" fill="#e8742a"/>
+  <rect x="270" y="450" width="400" height="24" rx="12" fill="#c7d2e4"/>
+  <rect x="270" y="506" width="320" height="24" rx="12" fill="#c7d2e4"/>
+  <!-- 腳架 -->
+  <rect x="470" y="608" width="28" height="104" rx="10" fill="#e9eef7" opacity="0.9"/>
+  <rect x="372" y="700" width="224" height="28" rx="14" fill="#e9eef7" opacity="0.9"/>
+  <!-- AI 對話泡泡 -->
+  <g filter="url(#shadow)">
+    <path d="M 700 492 a 168 168 0 1 1 -96 306 l -84 34 l 30 -78 a 168 168 0 0 1 150 -262 z" fill="url(#ai)"/>
+  </g>
+  <!-- 星芒 -->
+  <path d="M 700 566 C 712 628 732 648 794 660 C 732 672 712 692 700 754 C 688 692 668 672 606 660 C 668 648 688 628 700 566 Z" fill="#fff"/>
+  <path d="M 790 568 C 794 588 800 594 820 598 C 800 602 794 608 790 628 C 786 608 780 602 760 598 C 780 594 786 588 790 568 Z" fill="#fff" opacity="0.9"/>
+</svg>

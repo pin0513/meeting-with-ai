@@ -126,7 +126,7 @@ function renderNotes(s) {
   }
 }
 
-// docs/21：筆記分頁只列這一頁的筆記（全部筆記在「全部筆記」抽屜與總覽）
+// docs/21：筆記分頁預設列這一頁的筆記，切到「全部」依頁分組列出所有筆記（編輯與版本在「全部筆記」抽屜）
 // docs/21：筆記裡的出處〔第 N 頁：「原文」〕變成可以點的按鈕（main 寫入前已核對過那一頁真的有這段字）
 function noteBodyParts(body) {
   const parts = [];
@@ -139,19 +139,38 @@ function noteBodyParts(body) {
   parts.push(body.slice(last));
   return parts;
 }
+// 筆記範圍：這一頁（預設）或全部（依頁分組，點頁標題翻到那一頁）。2026-12-12 Paul：總覽是切頁用的，筆記總覽在右邊
+let notesScope = 'page';
+for (const b of document.querySelectorAll('#notes-scope button')) {
+  b.onclick = () => { notesScope = b.dataset.scope; for (const x of document.querySelectorAll('#notes-scope button')) x.classList.toggle('on', x === b); render(); };
+}
+function pageNoteItem(n) {
+  const who = n.on_behalf_of_display ? `${n.on_behalf_of_display}（由 ${n.author_display} 記）` : n.author_display;
+  return el('li', { 'data-page-note': n.id }, [
+    el('div', { class: 'meta', text: [n.kind === 'question' ? '問答' : null, who, n.anchor_text ? `「${n.anchor_text}」` : null].filter(Boolean).join(' · ') }),
+    el('div', { class: 'body' }, noteBodyParts(n.body)),
+  ]);
+}
 function renderPageNotes(s) {
   const list = $('page-notes');
   list.textContent = '';
-  const mine = s.notes.filter((n) => n.slide === s.page.current && n.status !== 'dropped'); // 移除的問答筆記不顯示
+  const live = s.notes.filter((n) => n.status !== 'dropped'); // 移除的問答筆記不顯示
+  const mine = live.filter((n) => n.slide === s.page.current);
   $('ptab-note-count').textContent = mine.length ? String(mine.length) : '';
-  if (!mine.length) { list.append(el('li', { class: 'empty muted', text: `第 ${s.page.current} 頁還沒有筆記。` })); return; }
-  for (const n of mine.slice(-12)) {
-    const who = n.on_behalf_of_display ? `${n.on_behalf_of_display}（由 ${n.author_display} 記）` : n.author_display;
-    list.append(el('li', { 'data-page-note': n.id }, [
-      el('div', { class: 'meta', text: [n.kind === 'question' ? '問答' : null, who, n.anchor_text ? `「${n.anchor_text}」` : null].filter(Boolean).join(' · ') }),
-      el('div', { class: 'body' }, noteBodyParts(n.body)),
-    ]));
+  if (notesScope === 'all') {
+    if (!live.length) { list.append(el('li', { class: 'empty muted', text: '還沒有任何筆記。' })); return; }
+    const pages = [...new Set(live.map((n) => n.slide ?? 0))].sort((a, b) => a - b);
+    for (const p of pages) {
+      const title = p ? `第 ${p} 頁${s.pageTitles?.[p - 1] ? `　${s.pageTitles[p - 1]}` : ''}` : '不屬於任何一頁';
+      list.append(el('li', { class: `group${p === s.page.current ? ' current' : ''}`, 'data-group-page': String(p) }, [
+        p ? el('button', { text: title, title: `翻到第 ${p} 頁`, onclick: () => send('deck.navigate', { to: p }) }) : el('b', { text: title }),
+      ]));
+      for (const n of live.filter((x) => (x.slide ?? 0) === p)) list.append(pageNoteItem(n));
+    }
+    return;
   }
+  if (!mine.length) { list.append(el('li', { class: 'empty muted', text: `第 ${s.page.current} 頁還沒有筆記。` })); return; }
+  for (const n of mine.slice(-12)) list.append(pageNoteItem(n));
 }
 
 function render() {

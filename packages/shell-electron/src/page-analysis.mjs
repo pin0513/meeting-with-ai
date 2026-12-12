@@ -30,13 +30,16 @@ export const measureScript = (selector, index) => `(() => {
   };
   walk(slide, 1);
   const k = S.width / slide.offsetWidth || 1; // 投影片被 transform 縮放的倍率；字級換回 CSS 像素
-  const title = slide.querySelector('h1, h2');
+  // 標題：h1／h2；設計工具匯出的簡報用 role="heading"（aria-level 1、2 優先）
+  const title = slide.querySelector('h1, h2') || slide.querySelector('[role="heading"][aria-level="1"], [role="heading"][aria-level="2"]') || slide.querySelector('[role="heading"]');
   const tr = title && title.getBoundingClientRect();
   // 思維導圖：收掉只有一個子元素的包裝層；區塊的標題（第一個標題或粗體子元素）當節點文字、不再列成子節點；
   // 不列：只有符號的元素（箭頭）、頁碼（11 / 68）、絕對定位的頁尾與標籤；最多 3 層、每層 8 個
   const meaningful = (t) => t.length >= 2 && /[\\p{L}\\p{N}]/u.test(t) && !/^\\d+\\s*\\/\\s*\\d+$/.test(t);
   const headOf = (el) => el.querySelector(':scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > b, :scope > strong, :scope > .tag');
-  const kids = (el) => [...el.children].filter((c) => !skip(c) && c !== title && !c.contains(title) && meaningful(norm(c.textContent)) && !['absolute', 'fixed'].includes(getComputedStyle(c).position));
+  // 絕對定位的小元素（頁尾、標籤）不列；鋪滿大半頁的絕對定位外框（設計工具匯出的簡報整頁包一層）照常往下找
+  const smallFloat = (c) => { if (!['absolute', 'fixed'].includes(getComputedStyle(c).position)) return false; const r = c.getBoundingClientRect(); return r.width * r.height < 0.4 * S.width * S.height; };
+  const kids = (el) => [...el.children].filter((c) => !skip(c) && c !== title && !(title && c.contains(title) && norm(c.textContent) === norm(title.textContent)) && meaningful(norm(c.textContent)) && !smallFloat(c));
   const tree = (el, depth) => {
     let cur = el;
     while (kids(cur).length === 1 && kids(kids(cur)[0]).length) cur = kids(cur)[0];
@@ -44,7 +47,10 @@ export const measureScript = (selector, index) => `(() => {
     const ch = depth >= 3 ? [] : kids(cur).filter((c) => c !== head);
     return { text: norm((head || cur).textContent).slice(0, 40), children: ch.length ? ch.slice(0, 8).map((c) => tree(c, depth + 1)) : [] };
   };
-  const mind = { text: norm(title ? title.textContent : '').slice(0, 50) || '第 ${index} 頁', children: kids(slide).slice(0, 8).map((c) => tree(c, 1)) };
+  // 根的子節點：先收掉只包一層的外框（設計工具匯出的簡報：頁 → 外框 → 內容）
+  let top = slide;
+  while (kids(top).length === 1 && kids(kids(top)[0]).length) top = kids(top)[0];
+  const mind = { text: norm(title ? title.textContent : '').slice(0, 50) || '第 ${index} 頁', children: kids(top).slice(0, 8).map((c) => tree(c, 1)) };
   return {
     rect: { w: S.width, h: S.height }, scale: k,
     chars: norm([...leaves].map((l) => l.text).join('')).replace(/ /g, '').length,

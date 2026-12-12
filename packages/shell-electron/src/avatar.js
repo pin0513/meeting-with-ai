@@ -167,7 +167,7 @@ function saveRow(t) {
   if (!v) return [];
   if (v.kind === 'note') {
     if (!v.note) return [];
-    const how = v.tidy ? `AI 整理${v.dropped ? `，拿掉 ${v.dropped} 個對不到的出處` : ''}` : '沒整理，照原文存';
+    const how = v.tidy ? `AI 整理${v.dropped ? `，拿掉 ${v.dropped} 個對不到的出處` : ''}` : v.verbatim ? '重點太少，照你打的存' : '沒整理，照原文存';
     return [el('div', { class: 'saved', 'data-save': 'note' }, [el('span', { text: `已存到第 ${v.page} 頁筆記（${how}）` })])];
   }
   if (v.note) return [el('div', { class: 'saved', 'data-save': 'qa' }, [el('span', { text: `已存到第 ${v.page} 頁筆記` }), ' · ', el('button', { class: 'link', 'data-act': 'unsave', text: '移除', onclick: () => send('qa.unsave', { turn: t.id }) })])];

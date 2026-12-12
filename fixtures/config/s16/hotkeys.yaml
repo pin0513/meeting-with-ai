@@ -167,7 +167,7 @@ actions:
     ui: demo.voice
   notes.overview:
     scope: app
-    label: 簡報助手：筆記總覽（縮圖＋筆記，點縮圖看導圖、逐字稿、樣式與技術資訊）
+    label: 簡報助手：總覽（每頁縮圖，點縮圖切頁、看導圖、逐字稿、樣式與技術資訊）
     keys: Mod+Shift+O
     ui: notes.overview
   assistant.page:

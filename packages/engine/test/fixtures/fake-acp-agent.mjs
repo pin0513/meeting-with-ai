@@ -86,7 +86,7 @@ async function prompt({ sessionId, prompt }) {
   }
   cost += 0.01;
   out({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: { sessionUpdate: 'usage_update', used: 100, size: 1000, cost: { amount: Math.round(cost * 100) / 100, currency: 'USD' } } } });
-  if (q.includes('[slow]')) {
+  if (own.includes('[slow]')) { // 時間軸摘要裡舊筆記的 [slow] 不算
     await new Promise((r) => { cancelled = r; });
     return { stopReason: 'cancelled' };
   }

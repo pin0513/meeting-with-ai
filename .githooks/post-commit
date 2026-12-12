@@ -1,0 +1,9 @@
+#!/bin/sh
+# 提交之後：這台機器用 npm run app:install 裝過 Mac app 時，在背景打包並換上新版（app 開著就等它關掉再換）。
+# 沒裝過就什麼都不做。紀錄寫在 ~/MeetingWithAI/logs/app-install.log。2026-12-12 Paul：「一有新版，你一併要更新我的 app」
+cd "$(git rev-parse --show-toplevel)" || exit 0
+[ "$(uname -s)" = Darwin ] || exit 0
+[ -d node_modules ] || exit 0
+mkdir -p "$HOME/MeetingWithAI/logs"
+nohup node tools/install-mac-app.mjs --if-installed >> "$HOME/MeetingWithAI/logs/app-install.log" 2>&1 < /dev/null &
+exit 0

@@ -1,4 +1,4 @@
-// 筆記總覽：每頁一張卡（縮圖＋這頁的筆記），卡上可展開逐字稿；點縮圖回到投影片並翻到那一頁。內容一律用 textContent。
+// 總覽（切頁用）：每頁一張卡（縮圖、標題、有幾則筆記），卡上可展開逐字稿；點縮圖開環狀選單（回到那一頁、思維導圖等）。內容一律用 textContent。
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => {
   const n = document.createElement(tag);
@@ -21,7 +21,6 @@ setZoom(zoom);
 $('btn-zoom-in').onclick = () => setZoom(zoom + 0.1);
 $('btn-zoom-out').onclick = () => setZoom(zoom - 0.1);
 $('btn-close').onclick = () => send('overview.toggle');
-$('only-notes').onchange = () => render();
 $('canvas').addEventListener('wheel', (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); setZoom(zoom + (e.deltaY < 0 ? 0.1 : -0.1)); } }, { passive: false });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (!$('radial').hidden) hideRadial(); else if (!$('detail').hidden) $('detail').hidden = true; else send('overview.toggle'); return; }
@@ -47,25 +46,16 @@ function thumbEl(pg) {
 
 function render() {
   if (!st) return;
-  const only = $('only-notes').checked;
-  const pages = only ? st.pages.filter((p) => p.notes.length) : st.pages;
-  const withNotes = st.pages.filter((p) => p.notes.length).length;
-  $('summary').textContent = `${st.pages.length} 頁，${withNotes} 頁有筆記，共 ${st.pages.reduce((a, p) => a + p.notes.length, 0)} 則；縮圖 ${thumbs.size} / ${st.pages.length}`;
+  // 總覽是切頁用的：卡片只有縮圖、標題、逐字稿與「到這一頁」；筆記看右側欄筆記分頁的「全部」（2026-12-12 Paul）
+  const pages = st.pages;
+  $('summary').textContent = `${st.pages.length} 頁；縮圖 ${thumbs.size} / ${st.pages.length}`;
   const board = $('board');
   board.textContent = '';
-  if (!pages.length) board.append(el('div', { class: 'empty', text: '還沒有筆記。回到投影片，在側欄寫筆記，或按 ⌘E 標記元素後再寫。' }));
   for (const pg of pages) {
     const card = el('section', { class: `card${pg.index === st.current ? ' current' : ''}${expanded.has(pg.index) ? ' expanded' : ''}`, 'data-page': String(pg.index) });
     card.append(thumbEl(pg));
     const body = el('div', { class: 'body' });
     body.append(el('div', { class: 'title', text: `第 ${pg.index} 頁　${pg.title || ''}` }));
-    if (pg.notes.length) {
-      body.append(el('ol', { class: 'notes' }, pg.notes.map((n) => el('li', { 'data-note': n.id }, [
-        n.anchor_text ? el('span', { class: 'meta', text: `標在「${n.anchor_text}」` }) : '',
-        n.body,
-        el('span', { class: 'meta', text: `${n.author}${n.on_behalf_of ? `（代 ${n.on_behalf_of}）` : ''}｜${n.status_label}｜v${n.version}` }),
-      ]))));
-    } else body.append(el('div', { class: 'empty', text: '這頁沒有筆記' }));
     const hasScript = Boolean(pg.transcript || pg.memo);
     const tb = el('button', { 'data-act': 'transcript', text: expanded.has(pg.index) ? '收起逐字稿' : '逐字稿', title: hasScript ? '' : '這頁沒有逐字稿', onclick: () => { if (expanded.has(pg.index)) expanded.delete(pg.index); else expanded.add(pg.index); render(); } });
     tb.disabled = !hasScript;

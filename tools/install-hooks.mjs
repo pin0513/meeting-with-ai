@@ -21,4 +21,4 @@ if (!fs.existsSync(hook)) {
 }
 for (const f of fs.readdirSync(path.join(ROOT, '.githooks'))) fs.chmodSync(path.join(ROOT, '.githooks', f), 0o755);   // pre-commit、pre-push
 execFileSync('git', ['config', 'core.hooksPath', '.githooks'], { cwd: ROOT, stdio: 'inherit' });
-console.log('已設定 core.hooksPath=.githooks：每次 git commit 之前會執行 npm run verify。');
+console.log('已設定 core.hooksPath=.githooks：每次 git commit 之前會執行 npm run verify；commit 之後，裝過 Mac app（npm run app:install）的機器會在背景更新 app。');

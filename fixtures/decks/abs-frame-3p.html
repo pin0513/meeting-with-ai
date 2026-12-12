@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>合成樣本：設計工具匯出的結構（3 頁）</title>
+<!-- 模仿設計工具匯出的簡報：每頁 .slide 裡包一層鋪滿整頁的絕對定位外框，標題用 role="heading"，頁碼是絕對定位的小元素。
+     思維導圖要穿過外框找到內容（2026-12-12 Paul 回報「本頁思維導圖」只有一個節點）。內容全部是合成的。 -->
+<style>
+body { margin: 0; background: #16202e; color: #f6f3ec; font-family: sans-serif; }
+.slide { width: 1280px; height: 720px; position: relative; overflow: hidden; }
+.frame { position: absolute; inset: 0; }
+.flow { display: flow-root; padding: 80px; box-sizing: border-box; height: 100%; }
+.kicker { font-size: 20px; color: #f2a679; }
+[role="heading"] { font-size: 56px; font-weight: 700; margin: 20px 0; }
+.item { font-size: 24px; margin: 8px 0; }
+.pageno { position: absolute; right: 24px; bottom: 16px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="slide"><div class="frame"><div class="flow">
+  <div class="kicker">合成樣本 · 示範</div>
+  <div role="heading" aria-level="1">示範開場</div>
+  <div class="item">這一份是合成的樣本簡報</div>
+</div></div><div class="pageno">1 / 3</div></div>
+<div class="slide"><div class="frame"><div class="flow">
+  <div class="kicker">概念一</div>
+  <div role="heading" aria-level="2">先建地圖，再問架構</div>
+  <div class="item">示範重點甲：先列出模組</div>
+  <div class="item">示範重點乙：再看相依關係</div>
+  <div class="item">示範重點丙：最後才問設計</div>
+</div></div><div class="pageno">2 / 3</div></div>
+<div class="slide"><div class="frame"><div class="flow">
+  <div role="heading" aria-level="2">謝謝</div>
+  <div class="item">示範結尾</div>
+</div></div><div class="pageno">3 / 3</div></div>
+</body>
+</html>

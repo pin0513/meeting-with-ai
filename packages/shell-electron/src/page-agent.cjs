@@ -288,7 +288,15 @@ window.addEventListener('resize', () => { drawPins(); drawSpots(); placeSubtitle
 const magnify = { level: 1, x: 0.5, y: 0.5 };
 function applyMagnify() {
   const st = document.documentElement.style;
-  if (magnify.level <= 1) { st.transform = ''; st.transformOrigin = ''; if (overlay) overlay.host.style.transform = ''; drawPins(); drawSpots(); return; }
+  if (magnify.level <= 1) {
+    st.transform = ''; st.transformOrigin = '';
+    if (magnify.minHeight !== undefined) { st.minHeight = magnify.minHeight; delete magnify.minHeight; }
+    if (overlay) overlay.host.style.transform = ''; drawPins(); drawSpots(); return;
+  }
+  // <html> 有 transform 時，position: fixed 的元素改以 <html> 為定位基準。整頁內容放在 fixed 容器裡的簡報（<html> 高度是 0，
+  // 例：設計工具匯出的 stage 模式 main{position:fixed;inset:0}）會被壓成 0 高、整個畫面變黑（2026-12-12 Paul 回報）。
+  // 放大時讓 <html> 至少一個視窗高，關掉放大鏡時還原
+  if (magnify.minHeight === undefined) { magnify.minHeight = st.minHeight; st.minHeight = '100vh'; }
   // 放大中心用像素、以目前看得到的畫面為準（加上捲動位置）：捲動過的長頁面也放大滑鼠所在的地方
   st.transformOrigin = `${Math.round(scrollX + magnify.x * innerWidth)}px ${Math.round(scrollY + magnify.y * innerHeight)}px`;
   st.transform = `scale(${magnify.level})`;

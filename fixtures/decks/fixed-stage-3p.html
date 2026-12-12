@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>合成樣本：整頁放在 fixed 容器裡的 stage 模式（3 頁）</title>
+<!-- 模仿設計工具匯出簡報的 stage 模式：main{position:fixed;inset:0}，各頁疊在裡面，<html> 的高度是 0。
+     放大鏡對 <html> 加 transform 時，fixed 的 main 會改以 <html> 為定位基準而被壓成 0 高、畫面全黑（2026-12-12 Paul 回報）。內容全部是合成的。 -->
+<style>
+html, body { margin: 0; overflow: hidden; background: #000; }
+main { position: fixed; inset: 0; }
+.slide { position: absolute; inset: 0; background: #f4f2ec; color: #1a2230; font-family: sans-serif; padding: 80px; box-sizing: border-box; }
+.slide[data-off] { opacity: 0; pointer-events: none; }
+h2 { font-size: 56px; margin: 0 0 24px; }
+p { font-size: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="slide"><h2>示範開場</h2><p>這一份是合成的樣本簡報</p></section>
+  <section class="slide" data-off><h2>第二頁：示範重點</h2><p>示範重點甲：放大後要看得到這段字</p></section>
+  <section class="slide" data-off><h2>謝謝</h2><p>示範結尾</p></section>
+</main>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  const show = (n) => { i = Math.max(0, Math.min(slides.length - 1, n)); slides.forEach((s, k) => { if (k === i) s.removeAttribute('data-off'); else s.setAttribute('data-off', ''); }); };
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
+})();
+</script>
+</body>
+</html>

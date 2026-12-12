@@ -2,6 +2,7 @@
 // 不附帶 Claude 執行檔（用使用者自己裝的 Claude Code，docs/20）；打完檢查 zip 裡該有的檔都在、app 目錄最上層只有白名單裡的、
 // 沒有任何平台的 Claude 執行檔、沒有只對打包那台有用的原生元件。
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,4 +37,8 @@ const extra = [...new Set([...list.matchAll(/(?:resources|Resources)\/app\/([^/\
 if (extra.length) throw new Error(`zip 的 app 目錄帶了不該帶的東西：${extra.join('、')}`);
 if (/claude-agent-sdk-[a-z0-9]+-[a-z0-9]+\//.test(list)) throw new Error('zip 裡有 Claude 執行檔：app 不附帶（docs/20）');
 if (/node_modules\/@napi-rs\//.test(list)) throw new Error('zip 裡有 @napi-rs 原生元件：用不到，而且只對打包那台的平台');
+// SHA-256 檔：裝好的 Mac app 從 GitHub 抓新版時核對用（packages/shell-electron/src/updater.mjs；沒有這個檔就不下載），發版時和 zip 一起上傳
+const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'dist', zip))).digest('hex');
+fs.writeFileSync(path.join(ROOT, 'dist', `${zip}.sha256`), `${sha}  ${zip}\n`);
+console.log(`SHA-256：dist/${zip}.sha256（${sha.slice(0, 12)}…）`);
 console.log(`完成：dist/${zip}（${(fs.statSync(path.join(ROOT, 'dist', zip)).size / 1048576).toFixed(0)} MB）`);

@@ -69,6 +69,9 @@ test('docs/21 助手的筆記：問答存到提問當下那頁（自動、移除
       // U8：AI 逾時（示範 AI 不回答，直到被停止）→ 照原文存，標「沒整理」
       { avatar_ask: '先補測試環境 [slow]', role: 'note' }, { wait: 800 },
       { eval: { name: 'timeout', notes: true, avatar: SAVED } },
+      // 重點太少：示範 AI 回〔照原文〕→ 筆記就是打的字（Paul 2026-12-12「打什麼就填什麼」）
+      { avatar_ask: 'tt [reply:〔照原文〕]', role: 'note' }, { wait: 800 },
+      { eval: { name: 'verbatim', notes: true, avatar: SAVED } },
     ];
     fs.writeFileSync(path.join(tmp, 'steps.json'), JSON.stringify(steps));
     const out = path.join(tmp, 'out.json');
@@ -120,6 +123,10 @@ test('docs/21 助手的筆記：問答存到提問當下那頁（自動、移除
     assert.ok(raw, `AI 逾時也要存筆記\n${all}`);
     assert.match(raw.body, /^先補測試環境 \[slow\]\n\n（沒整理：AI 逾時或被停止）$/, all);
     assert.ok(e.timeout.avatar.some((t) => t.startsWith('note|已存到第 3 頁筆記（沒整理')), all);
+    // 重點太少：照打的字存，不加 AI 的說明也不加「沒整理」
+    const vb = e.verbatim.notes.filter((n) => n.kind === 'note').at(-1);
+    assert.equal(vb.body, 'tt [reply:［照原文］]', all);
+    assert.ok(e.verbatim.avatar.some((t) => t.startsWith('note|已存到第 3 頁筆記（重點太少，照你打的存')), all);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

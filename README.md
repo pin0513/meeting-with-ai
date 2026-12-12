@@ -77,6 +77,8 @@ npm run verify
 - 腳本 `tools/build-dist.mjs` 交給 electron-builder（設定在 `electron-builder.yml`）；打完檢查 zip 裡該有的檔都在、app 目錄最上層只有 `package.json`、`LICENSE`、`packages`、`specs`、`node_modules`，也沒有 Claude 執行檔與只對打包那台有用的原生元件。
 - 不附帶 Claude 執行檔（docs/20）：要用 AI 助手，使用者先自己安裝 Claude Code 並執行 `claude auth login`；app 的「設定 AI 助手」會找到它、引導登入、試問一句。大小：macOS arm64 123 MB、Windows x64 149 MB。
 - 沒有簽章（docs/20 Q3）：Windows 第一次執行會跳 SmartScreen，按「其他資訊」→「仍要執行」；macOS 要在 Finder 對 app 按右鍵 →「打開」。
+- `dist:mac` 同時產生 `<zip>.sha256`。發版時 zip 和 `.sha256` 都要附在 GitHub Release：裝好的 Mac app 會查 Releases latest，沒有 `.sha256` 就不下載（docs/20 最後一段）。
+- 自己這台要裝成 Mac app：`npm run app:install` 裝進 `/Applications`。之後每次 commit 會在背景更新；app 開著時跳通知請你重新啟動，或在結束 app 時換上。
 - macOS 版在 Apple Silicon 上實際啟動測過；Windows 版只在 macOS 上檢查過檔案，還沒有在 Windows 上實際執行。
 
 ## 用詞

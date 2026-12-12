@@ -27,7 +27,7 @@
       <button data-rail="mode.chat" title="對話模式：跟助手對話（⌘⇧5）">對話</button>
       <button data-rail="assistant.explain" title="助手講解這頁（⌘⇧E）">講解</button>
       <button data-rail="assistant.page" title="簡報助手：對這一頁叫出環狀選單（⌘⇧H）">助手</button>
-      <button data-rail="overview.toggle" title="筆記總覽：縮圖＋筆記（⌘⇧O）">總覽</button>
+      <button data-rail="overview.toggle" title="總覽：每頁縮圖，點縮圖切頁（⌘⇧O）">總覽</button>
       <button data-rail="avatar.toggle" title="AI 頭像（⌘⇧I）">AI</button>
       <button data-rail="reload.preview" id="rail-drift" class="drift" title="來源檔已更新：看對版預演" hidden>對版</button>
     </nav>
@@ -90,6 +90,7 @@
       </nav>
 
       <div id="pane-notes" class="pane">
+        <div id="notes-scope" role="group" aria-label="筆記範圍"><button data-scope="page" class="on">這一頁</button><button data-scope="all">全部</button></div>
         <ol id="page-notes"></ol>
         <div class="row">
           <label for="speaker">現在是誰在說</label>
@@ -99,7 +100,7 @@
         <textarea id="note-input" rows="4" placeholder="寫筆記。有選取元素時記在那個元素上，否則記在目前這一頁。⌘＋Enter 送出"></textarea>
         <div class="note-acts"><button id="btn-dictate" title="按一下開始錄音，再按一下停止並轉成文字（本機 whisper，不上傳）">語音輸入</button><button id="btn-note" class="primary">記下筆記</button></div>
         <div id="dictate-status" class="muted small"></div>
-        <div class="row2 pane-foot"><button id="btn-drawer">全部筆記</button><button id="btn-overview" title="⌘⇧O：縮圖＋筆記的總覽">筆記總覽 <kbd>⌘⇧O</kbd></button></div>
+        <div class="row2 pane-foot"><button id="btn-drawer">全部筆記</button><button id="btn-overview" title="⌘⇧O：每頁縮圖，點縮圖切頁">總覽 <kbd>⌘⇧O</kbd></button></div>
       </div>
 
       <div id="pane-script" class="pane" hidden>

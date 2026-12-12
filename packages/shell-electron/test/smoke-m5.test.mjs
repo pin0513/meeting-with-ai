@@ -253,7 +253,8 @@ test('M5：--make-transcript 只產生逐字稿就結束', { timeout: 120000 }, 
   } finally { fs.rmSync(b.tmp, { recursive: true, force: true }); }
 });
 
-test('M5：筆記總覽（縮圖＋筆記）→ 點縮圖開環狀選單：樣式與技術資訊（含原始碼）、思維導圖、逐字稿、回到簡報頁', { timeout: 150000 }, () => {
+const ALL_NOTES = "(() => { document.querySelector('#notes-scope [data-scope=\"all\"]').click(); return [...document.querySelectorAll('#page-notes li')].map((li) => li.classList.contains('group') ? `G${li.dataset.groupPage}|${li.innerText}` : `N|${li.innerText.replace(/\\n/g, ' ')}`); })()";
+test('M5：總覽（切頁用，縮圖＋筆記數）與側欄筆記「全部」→ 點縮圖開環狀選單：樣式與技術資訊（含原始碼）、思維導圖、逐字稿、回到簡報頁', { timeout: 150000 }, () => {
   const { tmp, run, result: r } = runElectron([], [
     { rail: 'mode.play' },
     { mode: 'edit' },
@@ -261,6 +262,11 @@ test('M5：筆記總覽（縮圖＋筆記）→ 點縮圖開環狀選單：樣�
     { key: 'Right', times: 2 },
     { mark: { slide: 3, text: '風險：測試環境不穩定' } },
     { note: '冒煙：風險要列負責人' },
+    // 側欄筆記分頁切到「全部」：依頁分組列出所有筆記；點第 1 頁的分組標題翻到第 1 頁，再翻回第 3 頁
+    { eval: { name: 'all_notes', panel: ALL_NOTES } },
+    { eval: { name: 'group_nav', panel: "(() => { document.querySelector('#page-notes li.group[data-group-page=\"1\"] button').click(); return true; })()" } }, { wait: 800 },
+    { eval: { name: 'after_group_nav', panel: 'true' } },
+    { key: 'Right', times: 2 },
     { overview: 'open' },
     { overview_radial: { page: 3, choice: 'tech' } },
     { overview_radial: { page: 2, choice: 'mindmap' } },
@@ -281,8 +287,15 @@ test('M5：筆記總覽（縮圖＋筆記）→ 點縮圖開環狀選單：樣�
     assert.equal(rail.panel_width, 0);
     assert.match(rail.hint, /⌘⇧2 或右下角「結束播放」回到原本的畫面/);
     // 記下筆記後提示去哪裡看
-    assert.match(by('note')[0].message, /筆記總覽（⌘⇧O/);
-    // 總覽：6 張卡、6 張不同的縮圖；筆記在對的頁（標記的筆記帶著標記的文字）；目前頁標出來
+    assert.match(by('note')[0].message, /筆記分頁的「全部」/);
+    // 側欄筆記「全部」（2026-12-12 Paul：總覽是切頁用的，筆記總覽在右邊）：依頁分組、頁序由小到大、標記的筆記帶著標記的文字
+    const ev = Object.fromEntries(by('eval').map((x) => [x.name, x]));
+    const allNotes = ev.all_notes.panel;
+    assert.deepEqual(allNotes.filter((x) => x.startsWith('G')).map((x) => x.split('|')[0]), ['G1', 'G3'], JSON.stringify(allNotes));
+    assert.ok(allNotes[1].includes('冒煙：第 1 頁的筆記') && allNotes[3].includes('風險要列負責人') && allNotes[3].includes('「風險：測試環境不穩定」'), JSON.stringify(allNotes));
+    assert.equal(ev.all_notes.page, 3, '點分組標題之前在第 3 頁');
+    assert.equal(ev.after_group_nav.page, 1, '點分組標題要翻到那一頁');
+    // 總覽：6 張卡、6 張不同的縮圖；縮圖上的筆記數在對的頁；目前頁標出來
     const [ov] = by('overview');
     assert.equal(ov.cards.length, 6, all);
     assert.equal(ov.thumbs, 6);
@@ -290,11 +303,12 @@ test('M5：筆記總覽（縮圖＋筆記）→ 點縮圖開環狀選單：樣�
     assert.ok(ov.cards.every((c) => c.img));
     assert.equal(ov.bounds.width, 1440, '總覽蓋滿主視窗');
     const card = (p) => ov.cards.find((c) => c.page === p);
-    assert.equal(card(1).notes.length, 1);
-    assert.match(card(3).notes[0], /標在「風險：測試環境不穩定」/);
-    assert.match(card(3).notes[0], /風險要列負責人/);
+    // 總覽是切頁用的：卡片不列筆記內容，只在縮圖上標有幾則
+    assert.ok(ov.cards.every((c) => c.notes.length === 0), all);
+    assert.equal(card(1).count, '1 則筆記');
+    assert.equal(card(3).count, '1 則筆記');
+    assert.equal(card(2).count, null);
     assert.equal(card(3).current, true);
-    assert.equal(card(2).notes.length, 0);
     const [tech, mind, script, open, assist] = by('overview_radial');
     // 環狀選單四個選項
     assert.equal(tech.radial_visible, true);

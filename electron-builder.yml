@@ -32,6 +32,8 @@ mac:
     - target: zip
       arch: [arm64]
   category: public.app-category.productivity
+  # app 圖示：build/icon.svg 用 node tools/build-icon.mjs 產生（2026-12-12）
+  icon: build/icon.icns
   # 不簽章（docs/20 Q3）
   identity: null
   files:

@@ -12,7 +12,7 @@ priority: 0
 detect: {}
 
 slide_selector: ".slide"
-title_selectors: ["h1", "h2", "h3", "[data-title]"]
+title_selectors: ["h1", "h2", "h3", "[data-title]", "[role=heading]"]
 
 nav:
   kind: keyboard

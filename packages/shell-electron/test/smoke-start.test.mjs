@@ -120,7 +120,7 @@ test('開始畫面 → 產生 3 頁示範簡報 → 筆記、語音輸入、筆�
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('示範 critical path（模擬 AI）：播放到完 → 播放中兩頁記筆記 → 總覽筆記完整、縮圖跳頁 → 匯出內容完整 → 同頁問 AI 得建議答案、答案在別頁時引導翻頁 → 快速面板改樣式 → AI 用 app 的指令改投影片立刻生效 → 語音筆記', { timeout: 300000 }, () => {
+test('示範 critical path（模擬 AI）：播放到完 → 播放中兩頁記筆記 → 總覽標出筆記數、縮圖跳頁 → 匯出內容完整 → 同頁問 AI 得建議答案、答案在別頁時引導翻頁 → 快速面板改樣式 → AI 用 app 的指令改投影片立刻生效 → 語音筆記', { timeout: 300000 }, () => {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mwai-start-')));
   try {
     setupHome(tmp, false); // Claude 沒登入也不影響示範模式
@@ -170,12 +170,11 @@ test('示範 critical path（模擬 AI）：播放到完 → 播放中兩頁記�
     const [t0, t] = r.steps.filter((x) => x.step === 'tour');
     assert.equal(t0.engine_current, 4);
     assert.deepEqual(t0.tour.steps.filter((x) => x.done).map((x) => x.id), ['play', 'note'], all);
-    // 2. 總覽：第 2、3 頁的縮圖下有剛記的筆記；縮圖跳回第 2 頁
+    // 2. 總覽（切頁用）：第 2、3 頁的縮圖標出各有 1 則筆記（筆記內容看側欄「全部」，下面的 notes.md 檢查內容）；縮圖跳回第 2 頁
     const ov = r.steps.find((x) => x.step === 'overview');
     const card = (p) => ov.cards.find((c) => c.page === p);
     assert.ok(ov.cards.every((c) => c.img), '每頁都有縮圖');
-    assert.match(card(2).notes.join('\n'), /重做成本的真實例子/);
-    assert.match(card(3).notes.join('\n'), /上限要怎麼訂/);
+    assert.deepEqual([card(2).count, card(3).count], ['1 則筆記', '1 則筆記'], all);
     assert.equal(r.steps.find((x) => x.step === 'overview_radial').engine_current, 2);
     // 匯出：notes.md 兩則筆記都在、頁碼對
     const chats = r.steps.filter((x) => x.step === 'chat');

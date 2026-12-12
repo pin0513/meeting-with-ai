@@ -128,3 +128,13 @@ Agent SDK 安裝時會帶一個平台套件（例 `@anthropic-ai/claude-agent-sd
 
 ⓘ [通知] 2026-12-11 Paul 決定：不包 Claude 執行檔，用使用者自己裝的 Claude Code 與它自己的登入（`claude auth login`）；app 不收、不存任何 Claude 憑證，原本的 setup-token 保存拿掉（docs/17 開頭的改版說明）。附帶效果：免安裝 zip 從 307–330 MB 降到 123 MB（macOS arm64）與 149 MB（Windows x64）。打包腳本檢查 zip 裡沒有任何平台的 Claude 執行檔。
 
+
+ⓘ [通知] 2026-12-12 Paul：「直接當 Mac app 幫我裝，一有新版一併更新」「開著 app 的時候也要能更新：本地發佈後的檔案更新、抓 GitHub 新版的自動更新」。做法（`packages/shell-electron/src/updater.mjs`）：
+
+- 兩個來源都先放進「更新區」（使用者家目錄的 `MeetingWithAI/updates/`：一份 `MeetingWithAI.app` 加 `staged.json`）。開著的 app 每 10 秒看一次，有比自己新的就跳系統通知；按通知或選單「MeetingWithAI → 重新啟動並更新」，app 結束、背景的 shell 等它結束後換掉安裝位置的 .app 再打開；沒按的話，結束 app 時換上。換的過程寫在 `MeetingWithAI/logs/app-install.log`。
+- 本地發佈：`npm run app:install`（`tools/install-mac-app.mjs`）打包成 .app；app 沒開就直接換掉 `/Applications/MeetingWithAI.app`（寫不進去就裝到家目錄的 `Applications`），開著就放進更新區。不論哪種，都用新的那份跑一次冒煙。`.githooks/post-commit` 每次 commit 後在背景跑同一支（`--if-installed`：這台機器用 `app:install` 裝過才動作，其他人 clone 下來不受影響）。
+- GitHub：app 開啟 15 秒後、之後每 6 小時、以及切回 app 而距離上次查超過 10 分鐘時，查一次 Releases latest（選單「檢查更新…」可以手動查），版本比目前新、而且有 `MeetingWithAI-<版本>-arm64-mac.zip` 與 `.sha256` 才下載；SHA-256 對不上、沒有 `.sha256`、連不上都當失敗寫進 log，不放進更新區。所以發版時兩個檔都要上傳（`npm run dist:mac` 會一起產生）。
+- 切回 app 時有準備好的新版，跳對話框「重新啟動並更新｜稍後」（2026-12-12 Paul：「切回 app，若有小版更新，就提示用戶」）。純播放、全螢幕時不問（台上不打斷）；選「稍後」的那一版一小時內不再問，結束 app 時照樣換上。
+- app 圖示：`build/icon.svg` 是原稿，`node tools/build-icon.mjs` 產生 `build/icon.png` 與 `build/icon.icns`（electron-builder 的 `mac.icon`）。
+- 不用 electron-updater：它在 macOS 靠 Squirrel.Mac，app 要簽章（上面 Q3：第一版不簽）。用 Node 下載的檔沒有隔離屬性，換上之後 Gatekeeper 不擋。
+- 版本、commit、有沒有未提交的改動記在 app 裡的 `Contents/Resources/mwai-build.json`；本地發佈版本號常常一樣，看 commit 與打包時間判斷新舊，GitHub 來的只看版本號。
